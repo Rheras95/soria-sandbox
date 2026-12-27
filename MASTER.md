@@ -8,7 +8,8 @@ Referencia única del proyecto: qué se hace, cómo, en qué punto está y por q
 |---|---|
 | Fase abierta | Ninguna. La fase 0 está **aprobada y cerrada (v0.1)**. La fase 1 espera el sí del usuario |
 | Construido | **Videojuego** sobre El Collado y la Plaza Mayor: seis encargos, doce escudos, moto, coche, peatones, plano, radio y hora del día. Debajo, el paseo por El Collado y alrededores: 518 edificios del Catastro, relieve, choques y carga por sectores. Fachadas de la calle según foto. Plaza Mayor, mercado e iglesias modelados aparte. Once renders en `renders/fase-0/` |
-| Repositorio | https://github.com/Rheras95/soria-sandbox (privado) |
+| Repositorio | https://github.com/Rheras95/soria-sandbox (**público** desde el 27/12/2026) |
+| Web | https://rheras95.github.io/soria-sandbox/ · se actualiza sola con cada push a `main` si pasan las pruebas |
 
 ## 2. Qué es
 
@@ -176,7 +177,7 @@ La fase 5 se dividirá al llegar a ella: tiene más de la mitad de los edificios
 |---|---|---|---|
 | Catastro INSPIRE, municipio 42900 | Planta y número de alturas de los edificios | En uso | Citar a la Dirección General del Catastro |
 | OpenStreetMap | Calles, plazas, río, árboles, comercios | En uso | ODbL, © colaboradores de OpenStreetMap |
-| IGN, MDT de 5 m | Relieve | En uso. Viene redondeado a metros y se suaviza | CC BY 4.0 scne.es, según los créditos de la web de Zaragoza (confirmar antes de publicar) |
+| IGN, MDT de 5 m | Relieve | En uso. Viene redondeado a metros y se suaviza | CC BY 4.0, citando «obra derivada de MDT05 CC BY 4.0 scne.es». Confirmado en las [condiciones del IGN](https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf) y el [registro INSPIRE](https://inspire-geoportal.ec.europa.eu/srv/api/records/spaignMDT05) |
 | Google Street View | Consulta visual de fachadas | Uso por aprobar, ver abajo | Condiciones de Google |
 | Wikimedia Commons | Referencia para los monumentos | En uso, solo como referencia: ninguna foto se copia al juego | Según cada foto |
 | Poly Haven | Texturas de piedra, ladrillo, enfoscado, teja y suelo | En uso | CC0 |
@@ -271,6 +272,7 @@ Los recuadros que se convierten en cada fase están en `datos/tramos.json`.
 | 27/12/2026 | Convertirlo en videojuego, como el de Zaragoza | Usuario |
 | 27/12/2026 | Poner el mercado moderno y repasar los edificios que no corresponden | Usuario |
 | 27/12/2026 | Fase 0 aprobada: rehacer los renders y push, sin abrir la fase 1 | Usuario |
+| 27/12/2026 | Hacer público el repositorio y jugar desde GitHub Pages | Usuario |
 | 27/12/2026 | Historia, personajes, precios y tiempos de los encargos | Claude, por revisar |
 | 27/12/2026 | Prescindir de Vite: `npm` está estropeado en el equipo y el proyecto no lo necesita | Claude, por revisar |
 | 27/12/2026 | Repositorio privado `soria-sandbox` | Claude, por revisar |
@@ -286,8 +288,9 @@ Los recuadros que se convierten en cada fase están en `datos/tramos.json`.
 - [ ] Abrir la fase 1.
 - [ ] Historia, personajes y dificultad del juego.
 - [ ] Trazado de las tapias: siguen la distancia a la calle, no la linde real.
-- [ ] «Vice City» es marca de Take-Two (Rockstar). Para uso privado no bloquea; decidir antes de publicar en la fase 9 
-- [ ] Repositorio público o privado (no bloquea hasta la fase 9).
+- [ ] «Vice City» es marca de Take-Two (Rockstar). **Ya está publicado con este nombre**, avisado el usuario; pueden pedir retirarlo 
+- [x] Repositorio público o privado: público, decidido por el usuario.
+- [ ] Leer entera la licencia vigente del Catastro; solo se han visto resúmenes.
 
 ## 9. Diario
 
@@ -301,3 +304,4 @@ Los recuadros que se convierten en cada fase están en `datos/tramos.json`.
 - **27/12/2026** · Cuarta revisión: mercado de 2017, tres iglesias, Diputación y 253 fichas nuevas. Al cotejarlas con las fotos se corrigieron plantas, bajos y colores, y se retiraron dos fichas de edificios sin foto. Pasan las 14 pruebas.
 - **27/12/2026** · Cierre de la fase 0. Repetidos los nueve renders y añadidos el mercado y San Juan de Rabanera. Push de `fase-0-cimientos` y etiqueta `v0.1`.
 - **27/12/2026** · Unida la fase 0 con `main`, con el sí del usuario. La fase 1 sigue sin abrir.
+- **27/12/2026** · Repositorio público y web en GitHub Pages. Revisado antes todo el historial: sin claves, correos ni fotos del Catastro.
