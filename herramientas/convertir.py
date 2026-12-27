@@ -452,10 +452,14 @@ def convertir(tramo):
                 n = max(1, math.ceil(math.dist((x1, y1), (x2, y2)) / 6))
                 for k in range(n):  # a trozos, para que siga la cuesta
                     a, b = ((x1 + (x2 - x1) * f / n, y1 + (y2 - y1) * f / n) for f in (k, k + 1))
+                    if any(math.hypot((a[0] + b[0]) / 2 - OX - x, (a[1] + b[1]) / 2 - OY - y) < r for x, y, r in tramo.get("sin_tapia", [])):
+                        continue
                     m = [round(v, 2) for v in (a[0] - OX, a[1] - OY, b[0] - OX, b[1] - OY)]
                     s = sector((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
                     s["tapias"].append(m)
                     s["choque"].append(m)
+    for x1, y1, x2, y2 in tramo.get("choques", []):
+        sector((x1 + x2) / 2 + OX, (y1 + y2) / 2 + OY)["choque"].append([x1, y1, x2, y2])
     for tipo, mx, my in tramo.get("muebles", []):
         s = sector(mx + OX, my + OY)
         if tipo == "fuente":
