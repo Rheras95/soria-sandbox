@@ -21,59 +21,44 @@ def imagen(nombre, px):
     return im
 
 
-def dibujo(ancho, alto, rects):
-    """Devuelve color (alfa = tapa el muro) y brillo (1 = cristal). Coordenadas desde arriba, como en el juego."""
-    c, b = np.zeros((alto, ancho, 4)), np.zeros((alto, ancho, 4))
-    b[..., 3] = 1
-    for x, y, w, h, tono, cristal in rects:
-        z = np.s_[int(y):int(y + h), int(x):int(x + w)]
-        c[z] = (*hexa(tono), 1)
-        b[z] = (cristal, cristal, cristal, 1)
-    return c[::-1], b[::-1]
+def foto(nombre, datos=False):
+    im = bpy.data.images.load(str(RAIZ / "web/tex" / nombre))
+    if datos:
+        im.colorspace_settings.name = "Non-Color"
+    return im
 
 
-def hueco(x, y, w, h, marco):
-    return [(x - 7, y - 7, w + 14, h + 14, marco, 0), (x, y, w, h, "1d262b", 1), (x + w / 2 - 3, y, 6, h, "ded6c6", 0)]
+def mezcla(n, l, a, b, factor, modo="MIX"):
+    m = n.new("ShaderNodeMix"); m.data_type, m.blend_type = "RGBA", modo
+    e = [x for x in m.inputs if x.type == "RGBA"]
+    for v, x in ((factor, m.inputs[0]), (a, e[0]), (b, e[1])):
+        if isinstance(v, bpy.types.NodeSocket): l.new(v, x)
+        else: x.default_value = v
+    return next(o for o in m.outputs if o.type == "RGBA")
 
 
-DIBUJOS = {
-    "balcon": dibujo(256, 288, hueco(82, 52, 92, 226, "cfc4ae")),
-    "ventana": dibujo(256, 288, hueco(74, 74, 108, 130, "d8cfbd")),
-    "comercio": dibujo(256, 360, [(0, 326, 256, 34, "8b8172", 0), (16, 70, 224, 290, "3a322c", 0), (28, 116, 200, 208, "27323a", 1), (124, 116, 8, 208, "3a322c", 0)]),
-    "portal": dibujo(256, 360, [(0, 326, 256, 34, "8b8172", 0), (64, 72, 128, 288, "b5a88f", 0), (78, 88, 100, 272, "4a2f20", 0), (126, 88, 4, 272, "2c1a13", 0)]),
-}
-
-
-def material(nombre, tapa=None):
-    m = bpy.data.materials.new(nombre)
-    m.use_nodes = True
+def material(nombre):
+    m = bpy.data.materials.new(nombre); m.use_nodes = True
     n, l = m.node_tree.nodes, m.node_tree.links
-    p = next(x for x in n if x.type == "BSDF_PRINCIPLED")
-    p.inputs["Roughness"].default_value = .85
+    p = next(x for x in n if x.type == "BSDF_PRINCIPLED"); p.inputs["Roughness"].default_value = .85
     col = n.new("ShaderNodeVertexColor"); col.layer_name = "color"
-    # el muro no es un color plano: manchas suaves
-    ruido, coord = n.new("ShaderNodeTexNoise"), n.new("ShaderNodeNewGeometry")
-    ruido.inputs["Scale"].default_value = .7; ruido.inputs["Detail"].default_value = 8
-    l.new(coord.outputs["Position"], ruido.inputs["Vector"])
-    hsv, rango = n.new("ShaderNodeHueSaturation"), n.new("ShaderNodeMapRange")
-    rango.inputs["To Min"].default_value, rango.inputs["To Max"].default_value = .72, 1.2
-    l.new(ruido.outputs[0], rango.inputs["Value"]); l.new(rango.outputs[0], hsv.inputs["Value"]); l.new(col.outputs["Color"], hsv.inputs["Color"])
-    sale = hsv.outputs["Color"]
-    if tapa:
-        t, b = n.new("ShaderNodeTexImage"), n.new("ShaderNodeTexImage")
-        t.image, b.image = imagen(nombre, tapa[0]), imagen(nombre + "_brillo", tapa[1])
-        if nombre in ("comercio", "portal"):  # la planta baja no se repite en vertical
-            uv, sep, fija, une = n.new("ShaderNodeUVMap"), n.new("ShaderNodeSeparateXYZ"), n.new("ShaderNodeClamp"), n.new("ShaderNodeCombineXYZ")
-            fija.inputs["Min"].default_value, fija.inputs["Max"].default_value = .004, .996
-            l.new(uv.outputs[0], sep.inputs[0]); l.new(sep.outputs[0], une.inputs[0]); l.new(sep.outputs[1], fija.inputs[0]); l.new(fija.outputs[0], une.inputs[1])
-            for x in (t, b):
-                l.new(une.outputs[0], x.inputs["Vector"])
-        mezcla = n.new("ShaderNodeMix"); mezcla.data_type = "RGBA"
-        ent = [i for i in mezcla.inputs if i.type == "RGBA"]
-        l.new(t.outputs["Alpha"], mezcla.inputs[0]); l.new(sale, ent[0]); l.new(t.outputs["Color"], ent[1])
-        sale = next(o for o in mezcla.outputs if o.type == "RGBA")
-        r = n.new("ShaderNodeMapRange"); r.inputs["To Min"].default_value, r.inputs["To Max"].default_value = .85, .06
-        l.new(b.outputs["Color"], r.inputs["Value"]); l.new(r.outputs[0], p.inputs["Roughness"])
+    sale = col.outputs["Color"]
+    if nombre == "hueco":
+        t = n.new("ShaderNodeTexImage"); t.image = foto("huecos.png"); t.image.alpha_mode = "CHANNEL_PACKED"
+        s = n.new("ShaderNodeVertexColor"); s.layer_name = "sombra"
+        tapa = mezcla(n, l, t.outputs["Color"], s.outputs["Color"], 1, "MULTIPLY")
+        sale = mezcla(n, l, sale, tapa, t.outputs["Alpha"])
+        # el cristal es lo oscuro del dibujo: ahí refleja
+        g, r = n.new("ShaderNodeRGBToBW"), n.new("ShaderNodeMapRange")
+        l.new(t.outputs["Color"], g.inputs[0]); l.new(g.outputs[0], r.inputs["Value"])
+        r.inputs["From Min"].default_value, r.inputs["From Max"].default_value, r.inputs["To Min"].default_value, r.inputs["To Max"].default_value = .05, .2, .12, .7
+        l.new(r.outputs[0], p.inputs["Roughness"])
+    elif nombre != "liso":
+        t = n.new("ShaderNodeTexImage"); t.image = foto(nombre + ".webp")
+        doble = mezcla(n, l, t.outputs["Color"], (1 / .42,) * 3 + (1,), 1, "MULTIPLY")
+        sale = mezcla(n, l, sale, doble, 1, "MULTIPLY")
+        t2, nm = n.new("ShaderNodeTexImage"), n.new("ShaderNodeNormalMap"); t2.image = foto(nombre + "_n.webp", True)
+        l.new(t2.outputs["Color"], nm.inputs["Color"]); l.new(nm.outputs[0], p.inputs["Normal"])
     l.new(sale, p.inputs["Base Color"])
     return m
 
@@ -91,7 +76,7 @@ def zup(p):  # del juego (y arriba) a Blender (z arriba)
     return np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1)
 
 
-def malla(nombre, v, tri, mat, color=None, uv=None):
+def malla(nombre, v, tri, mat, color=None, uv=None, sombra=None):
     me, tri = bpy.data.meshes.new(nombre), np.array(tri, dtype=np.int32)
     me.vertices.add(len(v)); me.vertices.foreach_set("co", np.asarray(v, np.float32).ravel())
     me.loops.add(len(tri)); me.loops.foreach_set("vertex_index", tri)
@@ -101,6 +86,9 @@ def malla(nombre, v, tri, mat, color=None, uv=None):
         c = np.array(color, dtype=np.float32).reshape(-1, 3)
         a = me.color_attributes.new("color", "FLOAT_COLOR", "POINT")
         a.data.foreach_set("color", np.c_[c, np.ones(len(c), np.float32)].ravel())
+    if sombra is not None:
+        a = me.color_attributes.new("sombra", "FLOAT_COLOR", "POINT")
+        a.data.foreach_set("color", np.c_[np.repeat(np.array(sombra, np.float32)[:, None], 3, 1), np.ones(len(sombra), np.float32)].ravel())
     if uv is not None:
         u = np.array(uv, dtype=np.float32).reshape(-1, 2)
         me.uv_layers.new(name="uv").data.foreach_set("uv", u[tri].ravel())
@@ -111,7 +99,9 @@ def malla(nombre, v, tri, mat, color=None, uv=None):
 
 
 for k, m in D["mallas"].items():
-    malla(k, zup(m["p"]), m["i"], material(k, DIBUJOS.get(k)), m["c"], m["u"])
+    # en Blender la penumbra de los soportales sale sola: se deshace la del juego
+    s = np.array(m["s"], np.float32)
+    malla(k, zup(m["p"]), m["i"], material(k), np.array(m["c"], np.float32).reshape(-1, 3) / s[:, None], m["u"], np.ones_like(s))
 
 R = D["indice"]["relieve"]
 Z = np.fromfile(RAIZ / "web/datos/relieve.bin", "<i2").reshape(R["ny"], R["nx"]) / 100
@@ -124,12 +114,13 @@ def altura(x, y):
     return (Z[i, j] * (1 - b) + Z[i, j + 1] * b) * (1 - a) + (Z[i + 1, j] * (1 - b) + Z[i + 1, j + 1] * b) * a
 
 
-# balcones: una sola malla con copias de la barandilla
-B, base = np.array(D["balcones"]), zup(D["barandilla"]["p"])
-c, s = np.cos(B[:, 3])[:, None], np.sin(B[:, 3])[:, None]
-v = np.stack([base[:, 0] * c - base[:, 1] * s + B[:, :1], base[:, 0] * s + base[:, 1] * c + B[:, 1:2], base[:, 2] + B[:, 2:3]], 2).reshape(-1, 3)
-i = (np.array(D["barandilla"]["i"])[None] + np.arange(len(B))[:, None] * len(base)).ravel()
-malla("balcones", v, i, liso("hierro", (.015, .015, .017), .45, .6))
+# balcones y faroles: una sola malla con todas las copias
+hierro = liso("hierro", (.015, .015, .017), .45, .6)
+for lista, pieza in (("balcones", "barandilla"), ("faroles", "farol")):
+    B, base = np.array(D[lista]), zup(D[pieza]["p"])
+    c, s, x = np.cos(B[:, 3])[:, None], np.sin(B[:, 3])[:, None], base[:, 0] * B[:, 4:5]
+    v = np.stack([x * c - base[:, 1] * s + B[:, :1], x * s + base[:, 1] * c + B[:, 1:2], base[:, 2] + B[:, 2:3]], 2).reshape(-1, 3)
+    malla(lista, v, (np.array(D[pieza]["i"])[None] + np.arange(len(B))[:, None] * len(base)).ravel(), hierro)
 
 # suelo: mapa de zonas a 25 cm por píxel
 X0, Y0, W, H, E = R["x0"], R["y0"], (R["nx"] - 1) * 5, (R["ny"] - 1) * 5, 4
@@ -154,27 +145,31 @@ geo, t, sep = n.new("ShaderNodeNewGeometry"), n.new("ShaderNodeTexImage"), n.new
 t.image = imagen("zonas", zona); l.new(t.outputs["Color"], sep.inputs[0])
 
 
+giro = n.new("ShaderNodeMapping"); giro.inputs["Rotation"].default_value[2] = .262; l.new(geo.outputs["Position"], giro.inputs["Vector"])
+
+
 def losas(ancho, alto, junta, a, b, c):
     k = n.new("ShaderNodeTexBrick"); k.offset = .5
     for nombre, val in (("Scale", 1), ("Brick Width", ancho), ("Row Height", alto), ("Mortar Size", junta), ("Color1", (*a, 1)), ("Color2", (*b, 1)), ("Mortar", (*c, 1))):
         k.inputs[nombre].default_value = val
-    l.new(geo.outputs["Position"], k.inputs["Vector"])
-    return k.outputs["Color"]
+    l.new(giro.outputs[0], k.inputs["Vector"])
+    return k
 
 
-def mezclar(a, b, factor):
-    m = n.new("ShaderNodeMix"); m.data_type = "RGBA"
-    e = [x for x in m.inputs if x.type == "RGBA"]
-    l.new(factor, m.inputs[0]); l.new(a, e[0])
-    if isinstance(b, tuple): e[1].default_value = (*b, 1)
-    else: l.new(b, e[1])
-    return next(o for o in m.outputs if o.type == "RGBA")
+def piso(nombre, metros, tono):
+    e, t = n.new("ShaderNodeVectorMath"), n.new("ShaderNodeTexImage"); e.operation = "SCALE"; e.inputs["Scale"].default_value = 1 / metros
+    t.image = foto(nombre + ".webp"); l.new(giro.outputs[0], e.inputs[0]); l.new(e.outputs[0], t.inputs["Vector"])
+    return mezcla(n, l, t.outputs["Color"], tuple(v / .42 for v in tono) + (1,), 1, "MULTIPLY")
 
 
-col = losas(.8, .5, .006, (.42, .38, .32), (.36, .33, .28), (.2, .18, .15))
-col = mezclar(col, losas(.22, .14, .008, (.24, .22, .2), (.19, .18, .17), (.1, .09, .08)), sep.outputs[2])
-col = mezclar(col, (.05, .052, .056), sep.outputs[0])
-col = mezclar(col, (.07, .12, .03), sep.outputs[1])
+granito = losas(.9, .6, .006, (.37, .345, .31), (.32, .30, .27), (.19, .175, .155)).outputs["Color"]
+rojas = losas(.9, .6, .006, (.26, .185, .155), (.23, .165, .14), (.13, .1, .085)).outputs["Color"]
+bandas = losas(10.8, 7.2, .4, (0, 0, 0), (0, 0, 0), (1, 1, 1)); bandas.offset = 0
+col = mezcla(n, l, granito, rojas, bandas.outputs["Color"])
+col = mezcla(n, l, col, piso("losa", 3, (1, 1, 1)), .5, "MULTIPLY")
+col = mezcla(n, l, col, piso("adoquin", 1.5, (.17, .16, .15)), sep.outputs[2])
+col = mezcla(n, l, col, piso("asfalto", 2.5, (.085, .087, .092)), sep.outputs[0])
+col = mezcla(n, l, col, piso("asfalto", 1.7, (.1, .135, .05)), sep.outputs[1])
 l.new(col, p.inputs["Base Color"])
 gz = altura(gx, gy)
 malla("suelo", np.stack([gx, gy, gz], 2).reshape(-1, 3), tri, ms, uv=np.stack([(gx - X0) / W, (gy - Y0) / H], 2))
@@ -198,30 +193,31 @@ for x, y in D["arboles"]:
 
 # luz: la misma dirección de sol que en el juego
 sol = bpy.data.objects.new("sol", bpy.data.lights.new("sol", "SUN")); escena.collection.objects.link(sol)
-sol.data.energy, sol.data.angle, sol.data.color = 4.2, .012, (1, .92, .8)
+sol.data.energy, sol.data.angle, sol.data.color = 1.7, .06, (1, .92, .8)
 sol.rotation_euler = Vector((-.42, -.55, .72)).to_track_quat("Z", "Y").to_euler()
 mundo = bpy.data.worlds.new("cielo"); escena.world = mundo; mundo.use_nodes = True
 n, l = mundo.node_tree.nodes, mundo.node_tree.links
 fondo = next(x for x in n if x.type == "BACKGROUND")
 tc, sx, ramp = n.new("ShaderNodeTexCoord"), n.new("ShaderNodeSeparateXYZ"), n.new("ShaderNodeValToRGB")
-ramp.color_ramp.elements[0].color, ramp.color_ramp.elements[1].color = (.62, .74, .84, 1), (.08, .24, .58, 1)
+ramp.color_ramp.elements[0].color, ramp.color_ramp.elements[1].color = (.52, .56, .59, 1), (.22, .27, .33, 1)
 ramp.color_ramp.elements[1].position = .7
 l.new(tc.outputs["Generated"], sx.inputs[0]); l.new(sx.outputs[2], ramp.inputs[0]); l.new(ramp.outputs[0], fondo.inputs["Color"])
-fondo.inputs["Strength"].default_value = .95
+fondo.inputs["Strength"].default_value = 1.7
 
 escena.render.engine = "CYCLES"
 escena.cycles.samples, escena.cycles.use_denoising, escena.cycles.max_bounces = MUESTRAS, True, 5
 escena.render.resolution_x, escena.render.resolution_y = 1600, 900
 escena.view_settings.view_transform = "AgX"
-escena.view_settings.look = "AgX - Medium High Contrast"
-escena.view_settings.exposure = .25
+escena.view_settings.look = "AgX - Base Contrast"
+escena.view_settings.exposure = .75
 cam = bpy.data.objects.new("camara", bpy.data.cameras.new("camara")); escena.collection.objects.link(cam); escena.camera = cam
 cam.data.clip_end = 2000
 SALIDA.mkdir(parents=True, exist_ok=True)
+escena.render.image_settings.file_format, escena.render.image_settings.quality = "JPEG", 90
 # nombre, x, y, altura sobre el suelo, rumbo y cabeceo en grados, focal
-for nombre, x, y, h, rumbo, cab, focal in (("collado-san-blas", 36, 17, 1.7, 167, 4, 22), ("plaza-mayor", 118, -30, 1.7, -28, 5, 22), ("collado-aereo", 60, -30, 62, 152, -27, 26)):
+for nombre, x, y, h, rumbo, cab, focal in (("collado", -62, 31.5, 1.7, -8, 8, 22), ("plaza-san-blas", 30, 20, 1.7, -128, 14, 20), ("plaza-mayor", 134, -44, 1.7, -36, 7, 20)):
     cam.location = (x, y, float(altura(x, y)) + h)
     cam.rotation_euler = (math.radians(90 + cab), 0, math.radians(rumbo - 90)); cam.data.lens = focal
-    escena.render.filepath = str(SALIDA / f"{nombre}.png")
+    escena.render.filepath = str(SALIDA / f"{nombre}.jpg")
     t0 = time.time(); bpy.ops.render.render(write_still=True)
     print("RENDER", nombre, f"{time.time() - t0:.0f} s", flush=True)

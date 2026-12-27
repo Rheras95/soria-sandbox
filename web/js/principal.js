@@ -5,7 +5,7 @@ import { construirSector } from './sector.js';
 import { Jugador } from './jugador.js';
 
 const CARGA = 260, DESCARGA = 340; // metros al centro del sector
-const INICIO = [36, 17, Math.PI * .93]; // Plaza de San Blas y el Rosel, mirando a El Collado
+const INICIO = [-62, 31.5, -.14]; // El Collado, mirando hacia la plaza de San Blas
 const $ = id => document.getElementById(id);
 const pedir = async (r, tipo = 'json') => {
   const p = await fetch('datos/' + r);
@@ -19,25 +19,35 @@ render.shadowMap.enabled = true;
 render.shadowMap.type = THREE.PCFShadowMap;
 render.shadowMap.autoUpdate = false; // el sol no se mueve: se recalcula al avanzar
 const escena = new THREE.Scene(), camara = new THREE.PerspectiveCamera(68, 1, .1, 1200);
-const HORIZONTE = new THREE.Color(0xc9d9e4);
-escena.fog = new THREE.Fog(HORIZONTE, 140, 460);
+const HORIZONTE = new THREE.Color(0xaeb6bb);
+escena.fog = new THREE.Fog(HORIZONTE, 90, 420);
 
 const cielo = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 12), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
-  uniforms: { bajo: { value: HORIZONTE }, alto: { value: new THREE.Color(0x3f7fc4) } },
-  vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: 'uniform vec3 bajo, alto; varying float h; void main(){ gl_FragColor = vec4(mix(bajo, alto, pow(clamp(h, 0., 1.), .55)), 1.);\n#include <colorspace_fragment>\n}',
+  uniforms: { bajo: { value: HORIZONTE }, alto: { value: new THREE.Color(0x71869a) } },
+  vertexShader: 'varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: `uniform vec3 bajo, alto; varying vec3 d;
+    float az(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    float ruido(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); return mix(mix(az(i), az(i + vec2(1, 0)), f.x), mix(az(i + vec2(0, 1)), az(i + 1.), f.x), f.y); }
+    void main() { // tarde nublada
+      float h = clamp(d.y, 0., 1.), n = 0., a = .5; vec2 p = d.xz / (h + .18) * 1.3;
+      for (int i = 0; i < 5; i++) { n += a * ruido(p); p = p * 2.1 + 7.; a *= .5; }
+      vec3 c = mix(bajo, alto, pow(h, .55));
+      c = mix(c, vec3(.60, .61, .61) * (.62 + .55 * n), smoothstep(.36, .66, n) * smoothstep(.02, .3, h) * .85);
+      gl_FragColor = vec4(c, 1.);
+      #include <colorspace_fragment>
+    }`,
 }));
-escena.add(cielo, new THREE.HemisphereLight(0xdcebfa, 0x9c8a72, 1.9));
-const sol = new THREE.DirectionalLight(0xfff0d6, 2.6), HACIA = new THREE.Vector3(-.42, .72, .55).normalize();
+escena.add(cielo, new THREE.HemisphereLight(0xcfd8e0, 0x8c8172, 2));
+const sol = new THREE.DirectionalLight(0xffe9cc, 1.6), HACIA = new THREE.Vector3(-.42, .72, .55).normalize();
 sol.castShadow = true;
 sol.shadow.mapSize.set(2048, 2048);
 Object.assign(sol.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 1, far: 400 });
 sol.shadow.bias = -.0006; sol.shadow.normalBias = .06;
 escena.add(sol, sol.target);
 
-const mats = crearMateriales(), sectores = new Map();
-let indice, relieve, jugador, jugando = false, sombra = null;
+const sectores = new Map();
+let mats, indice, relieve, jugador, jugando = false, sombra = null;
 
 function lejania() {
   const { x0, y0, paso, nx, ny } = indice.relieve;
@@ -46,7 +56,7 @@ function lejania() {
   const p = g.attributes.position;
   for (let k = 0; k < p.count; k++) p.setY(k, relieve.altura(p.getX(k), -p.getZ(k)) - .8);
   g.computeVertexNormals();
-  escena.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x9a917c })));
+  escena.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x7d7768 })));
 }
 
 async function cargar(clave) {
@@ -57,7 +67,7 @@ async function cargar(clave) {
     if (!s.vivo) return;
     s.grupo = construirSector(datos, clave, indice, relieve, mats);
     escena.add(s.grupo);
-    jugador.anadirMuros(clave, datos.edificios.flatMap(e => e.k));
+    jugador.anadirMuros(clave, datos.edificios.flatMap(e => e.v.flatMap(v => v.k)));
     render.shadowMap.needsUpdate = true;
   } catch (e) {
     console.error('Sector', clave, e);
@@ -87,6 +97,24 @@ function moverSombra() {
   render.shadowMap.needsUpdate = true;
 }
 
+const dentro = p => {
+  let si = false;
+  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2)
+    if (p[i + 1] > jugador.y !== p[j + 1] > jugador.y && jugador.x < (p[j] - p[i]) * (jugador.y - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) si = !si;
+  return si;
+};
+// Nombre de la calle o plaza más cercana, como en las placas.
+function rotular() {
+  let mejor = 16, nombre = '';
+  for (const [n, p] of indice.calles) for (let k = 0; k < p.length - 2; k += 2) {
+    const dx = p[k + 2] - p[k], dy = p[k + 3] - p[k + 1], t = Math.min(1, Math.max(0, ((jugador.x - p[k]) * dx + (jugador.y - p[k + 1]) * dy) / (dx * dx + dy * dy || 1)));
+    const d = Math.hypot(jugador.x - p[k] - dx * t, jugador.y - p[k + 1] - dy * t) - (n.startsWith('Plaza') && dentro(p) ? 50 : 0);
+    if (d < mejor) { mejor = d; nombre = n; }
+  }
+  if (nombre !== $('calle').textContent) $('calle').textContent = nombre;
+  $('calle').hidden = !nombre;
+}
+
 function ajustar() {
   render.setSize(innerWidth, innerHeight, false);
   camara.aspect = innerWidth / innerHeight; camara.updateProjectionMatrix();
@@ -95,7 +123,7 @@ addEventListener('resize', ajustar);
 
 function poner(jugar) {
   jugando = jugar;
-  $('portada').hidden = jugar; $('mira').hidden = !jugar;
+  $('portada').hidden = jugar; if (!jugar) $('calle').hidden = true; $('mira').hidden = !jugar;
   jugador.teclas.clear();
   if (!jugar) { $('entrar').textContent = 'Seguir'; $('estado').textContent = 'En pausa'; $('entrar').focus(); }
 }
@@ -123,6 +151,7 @@ function cuadro(t) {
   if (t - repaso > 400) { repaso = t; repasarSectores(); }
   moverSombra();
   jugador.aplicar(camara);
+  if (jugando) rotular();
   cielo.position.copy(camara.position);
   render.render(escena, camara);
 }
@@ -132,6 +161,7 @@ try {
   relieve = new Relieve(await pedir('relieve.bin', 'arrayBuffer'), indice.relieve);
   jugador = new Jugador(relieve, indice.paseo);
   jugador.colocar(...INICIO);
+  mats = await crearMateriales();
   ajustar(); lejania();
   await repasarSectores();
   $('estado').textContent = `${indice.tramo} · fase 0`;

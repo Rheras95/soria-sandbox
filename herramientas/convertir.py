@@ -4,7 +4,7 @@ import mapbox_earcut, numpy as np, tifffile
 from shapely import make_valid
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box
 from shapely.geometry.polygon import orient
-from shapely.ops import polygonize, unary_union
+from shapely.ops import linemerge, polygonize, unary_union
 from shapely.strtree import STRtree
 from geo import utm
 
@@ -89,27 +89,116 @@ def leer_catastro(caja):
 
 
 # ---------- edificios ----------
+FICHAS = json.loads((RAIZ / "datos/fichas.json").read_text(encoding="utf8"))["fichas"]
+RUTA = LineString([(x + OX, y + OY) for x, y in json.loads((RAIZ / "pruebas/ruta-collado.json").read_text(encoding="utf8"))["puntos"]])
+
+
 def triangulos(p):
     r = [np.array(c.coords[:-1]) for c in (p.exterior, *p.interiors)]
     v = np.vstack(r)
     return v, mapbox_earcut.triangulate_float64(v, np.cumsum([len(a) for a in r]).astype(np.uint32))
 
 
-def tejado(p, z, plantas, sale):
-    """Faldones hacia dentro y cumbrera plana: desde la calle se lee como un tejado a varias aguas."""
-    if sale:
-        for d in (3.5, 2.2):
-            dentro = [q for q in partes(p.buffer(-d, join_style=2)) if q.area > 4]
-            if dentro:
-                sube = d * 0.42
-                for q in dentro:
-                    yield q, z + sube, z + sube
-                corona = p.difference(unary_union(dentro))
-                bordes = unary_union([q.boundary for q in dentro]).buffer(0.02)
-                for q in partes(corona):
-                    yield q, z, (bordes, z + sube)
-                return
-    yield p, z, z
+def lados(p):
+    """Aristas con la normal hacia fuera a la derecha."""
+    for a in (p.exterior, *p.interiors):
+        for (x1, y1), (x2, y2) in zip(a.coords, a.coords[1:]):
+            largo = math.hypot(x2 - x1, y2 - y1)
+            if largo > 0.05:
+                yield x1, y1, (x2 - x1) / largo, (y2 - y1) / largo, largo
+
+
+def fondo(p):
+    r = p.minimum_rotated_rectangle
+    if not isinstance(r, Polygon):
+        return 0
+    c = r.exterior.coords
+    return min(math.dist(c[0], c[1]), math.dist(c[1], c[2]))
+
+
+PLAZA = Point(OX + 143, OY - 45)  # centro de la Plaza Mayor
+
+
+def mira_ruta(x, y, nx, ny, alcance):
+    """¿Da este muro al recorrido? Con alcance de plaza vale también mirar a la Plaza Mayor."""
+    puntos = [RUTA.interpolate(RUTA.project(Point(x, y)))] + ([PLAZA] if alcance > 20 else [])
+    return any((d := math.hypot(q.x - x, q.y - y)) < alcance and (q.x - x) * nx + (q.y - y) * ny > 0.35 * d for q in puntos)
+
+
+def volumenes(cuerpos):
+    """Pasa de «plantas» del Catastro a volúmenes [planta en que empieza, plantas que tiene].
+
+    El Catastro dibuja aparte lo que vuela sobre la calle: la franja de los soportales y los miradores
+    cuentan solo sus propias plantas, sin la baja, que está abierta."""
+    por_rc = collections.defaultdict(list)
+    for (rc, n), g in cuerpos.items():
+        por_rc[rc].extend((n, orient(p.simplify(0.05))) for p in partes(g))
+    calle = unary_union([g.buffer(0.15, join_style=2) for g in cuerpos.values()])
+    calle = unary_union([p.exterior for p in partes(calle)])
+    vol = []
+    for rc, ps in por_rc.items():
+        f, maxn = FICHAS.get(rc[:7], {}), max(n for n, _ in ps)
+        todo = unary_union([p.buffer(0.02, join_style=2) for _, p in ps])
+        abierto = todo.buffer(-1.45, join_style=2).buffer(1.46, join_style=2)
+        dientes = Polygon()
+        if abierto.area > 0.8 * todo.area:
+            dientes = unary_union([d for d in partes(todo.difference(abierto)) if d.area > 0.6 and 0.3 < fondo(d) < 1.9 and d.distance(calle) < 0.4] or [Polygon()])
+        planta0 = f.get("vu", 1)
+        resto = []
+        for n, p in ps:
+            if n < maxn and fondo(p) < 1.75 and p.distance(calle) < 0.4:
+                vol.append(dict(rc=rc, p=p, de=planta0, n=n, vuelo=1))
+                continue
+            for d in partes(p.intersection(dientes)):
+                if d.area > 0.6 and maxn > 1:
+                    volado = f.get("sop", "-") != "-" and n == len(f["h"])
+                    vol.append(dict(rc=rc, p=orient(d), de=1, n=max(1, n if volado else n - 1), vuelo=1))
+                    p = p.difference(d.buffer(0.02, join_style=2))
+            resto += [(n, orient(q.simplify(0.05))) for q in partes(p)]
+        for n, p in resto:
+            if f.get("sop", "-") != "-":
+                otros = [q for m, q in resto if q is not p]
+                frente = []
+                for x, y, ux, uy, l in lados(p):
+                    mx, my = x + ux * l / 2, y + uy * l / 2
+                    if l > 0.8 and calle.distance(Point(mx, my)) < 0.4 + 1.2 * (p.distance(dientes) < 0.1) and mira_ruta(mx, my, uy, -ux, f.get("al", 14)) and not any(q.contains(Point(mx + uy * 0.3, my - ux * 0.3)) for q in otros):
+                        frente.append(LineString([(x, y), (x + ux * l, y + uy * l)]))
+                linea = unary_union(frente) if frente else None
+                if linea is not None and linea.length > 1.5:
+                    franja = p
+                    if p.area / linea.length > 6:
+                        franja = p.intersection(linea.buffer(3.4, cap_style=2))
+                        for q in partes(p.difference(franja.buffer(0.01, join_style=2))):
+                            vol.append(dict(rc=rc, p=orient(q), de=0, n=n, vuelo=0))
+                    for q in partes(franja):
+                        vol.append(dict(rc=rc, p=orient(q), de=1, n=len(f["h"]), vuelo=0, frente=frente))
+                    continue
+            vol.append(dict(rc=rc, p=p, de=0, n=n, vuelo=0))
+    return vol
+
+
+def tejado(v, tapado):
+    """Triángulos del tejado. Las franjas pegadas a un cuerpo más alto llevan un solo faldón."""
+    p, z = v["p"], v["zt"]
+    if v["vuelo"] or p.area < 12 or v["de"] + v["n"] < 2:
+        yield p, lambda a: z
+        return
+    if tapado is not None and p.area / max(tapado.length, 1) < 7:
+        libre = p.exterior.difference(tapado.buffer(0.35))
+        if libre.length > 1:
+            yield p, lambda a: z + min(1.6, 0.36 * libre.distance(Point(a)))
+            return
+    for d in (4.5, 3, 1.8):
+        dentro = [q for q in partes(p.buffer(-d, join_style=2)) if q.area > 2]
+        if dentro:
+            sube, u = d * 0.42, unary_union(dentro)
+            bordes = u.boundary.buffer(0.03)
+            for q in dentro:
+                yield q, lambda a: z + sube
+            for q in partes(p.difference(u)):
+                yield q, lambda a: z + sube if bordes.contains(Point(a)) else z
+            return
+    yield p, lambda a: z
 
 
 def edificios(fichas, cuerpos, suelo):
@@ -117,69 +206,110 @@ def edificios(fichas, cuerpos, suelo):
     for (rc, n), g in cuerpos.items():
         refs.setdefault(rc, []).extend(suelo(x, y) for p in partes(g) for x, y in p.exterior.coords)
     refs = {rc: (min(v), sum(v) / len(v)) for rc, v in refs.items()}
-    claves = list(cuerpos)
-    techo = [refs[rc][1] + BAJO + (n - 1) * PLANTA for rc, n in claves]
-    geos = [cuerpos[k] for k in claves]
+    vol = volumenes(cuerpos)
+    alto = lambda k: BAJO + (k - 1) * PLANTA if k else 0  # cota del forjado k
+    for v in vol:
+        v["zmin"], v["z"] = refs[v["rc"]]
+        f = FICHAS.get(v["rc"][:7], {})
+        v["nave"] = "nave" in f and v["n"] == 1 and v["p"].area > 300
+        v["zt"] = v["z"] + (f["nave"] if v["nave"] else alto(v["de"] + v["n"]))
+        v["zb"] = v["z"] + alto(v["de"]) if v["de"] else v["zmin"] - 1.5
+    geos = [v["p"] for v in vol]
     arbol = STRtree(geos)
     manzanas = unary_union([g.buffer(0.15, join_style=2) for g in geos])
-    patios = STRtree(pat) if (pat := [Polygon(h) for m in partes(manzanas) for h in m.interiors if Polygon(h).area < 450]) else None
-
-    for i, (rc, n) in enumerate(claves):
-        g, (zmin, zref), zt = geos[i], refs[rc], techo[i]
-        muros, tejas, choque = [], [], []
-        vecinos = [j for j in arbol.query(g.buffer(0.4)) if j != i]
-        puntos = [c for j in vecinos for q in partes(geos[j]) for a in (q.exterior, *q.interiors) for c in a.coords]
-        for p in partes(g):
-            p = orient(p.simplify(0.05))
-            for a in (p.exterior, *p.interiors):
-                for (x1, y1), (x2, y2) in zip(a.coords, a.coords[1:]):
-                    largo = math.hypot(x2 - x1, y2 - y1)
-                    if largo < 0.05:
-                        continue
-                    ux, uy = (x2 - x1) / largo, (y2 - y1) / largo
-                    # se corta el muro donde empieza o acaba un edificio pegado
-                    cortes = {0.0, largo}
-                    for px, py in puntos:
-                        s = (px - x1) * ux + (py - y1) * uy
-                        if 0.3 < s < largo - 0.3 and abs((py - y1) * ux - (px - x1) * uy) < 0.3:
-                            cortes.add(round(s, 2))
-                    cortes = sorted(cortes)
-                    tramos = []
-                    for s0, s1 in zip(cortes, cortes[1:]):
-                        m = (s0 + s1) / 2
-                        q = Point(x1 + ux * m + uy * 0.3, y1 + uy * m - ux * 0.3)
-                        tapa = max((j for j in vecinos if geos[j].contains(q)), key=lambda j: techo[j], default=None)
-                        if tapa is None:
-                            tipo, base = ("p" if patios and any(patios.geometries[k].contains(q) for k in patios.query(q)) else "c"), zmin - 1.5
-                        else:
-                            tipo, base = ("p" if claves[tapa][0] == rc else "m"), techo[tapa]
-                        if tapa is not None and base >= zt - 0.2:
-                            continue
-                        if tramos and tramos[-1][2:] == (tipo, base) and abs(tramos[-1][1] - s0) < 0.01:
-                            tramos[-1] = (tramos[-1][0], s1, tipo, base)
-                        else:
-                            tramos.append((s0, s1, tipo, base))
-                    for s0, s1, tipo, base in tramos:
-                        e = (x1 + ux * s0, y1 + uy * s0, x1 + ux * s1, y1 + uy * s1)
-                        muros.append([tipo, *(round(v, 2) for v in (e[0] - OX, e[1] - OY, e[2] - OX, e[3] - OY, base - OZ))])
-                        if base < zref + 1:
-                            choque.append(muros[-1][1:5])
-            for q, zf, zc in tejado(p, zt, n, n > 1 and p.area > 30):
-                v, idx = triangulos(q)
-                if isinstance(zc, tuple):
-                    zs = [zc[1] if zc[0].contains(Point(a)) else zf for a in v]
-                else:
-                    zs = [zf] * len(v)
-                tejas.append([[round(float(c), 2) for a, z in zip(v, zs) for c in (a[0] - OX, a[1] - OY, z - OZ)], idx.tolist()])
-        c = g.representative_point()
-        yield (c.x, c.y), {"rc": rc, "n": n, **fichas.get(rc, {"anyo": 0, "uso": ""}), "s": zlib.crc32(rc.encode()) % 1000,
-                           "z": round(zref - OZ, 2), "t": round(zt - OZ, 2), "m": muros, "r": tejas, "k": choque, "p": int(n > 1 and g.area > 30)}
+    patios = STRtree([Polygon(h) for m in partes(manzanas) for h in m.interiors if Polygon(h).area < 450])
+    salida = {}
+    for i, v in enumerate(vol):
+        p, rc = v["p"], v["rc"]
+        c = p.representative_point()
+        e = salida.setdefault(rc, dict(pos=(c.x, c.y), rc=rc, **fichas.get(rc, {"anyo": 0, "uso": ""}), s=zlib.crc32(rc.encode()) % 1000,
+                                       z=round(v["z"] - OZ, 2), v=[]))
+        muros, choque, tapado = [], [], []
+        vecinos = [j for j in arbol.query(p.buffer(0.4)) if j != i]
+        puntos = [c for j in vecinos for a in (geos[j].exterior, *geos[j].interiors) for c in a.coords]
+        for x, y, ux, uy, largo in lados(p):
+            cortes = {0.0, largo}  # el muro se corta donde empieza o acaba un volumen pegado
+            for px, py in puntos:
+                s = (px - x) * ux + (py - y) * uy
+                if 0.25 < s < largo - 0.25 and abs((py - y) * ux - (px - x) * uy) < 0.3:
+                    cortes.add(round(s, 2))
+            cortes, tramos = sorted(cortes), []
+            for s0, s1 in zip(cortes, cortes[1:]):
+                m = (s0 + s1) / 2
+                q = Point(x + ux * m + uy * 0.3, y + uy * m - ux * 0.3)
+                pegados = [vol[j] for j in vecinos if geos[j].contains(q)]
+                if any(w["zt"] > v["zt"] + 0.2 and w["rc"] == rc for w in pegados):
+                    tapado.append(LineString([(x + ux * s0, y + uy * s0), (x + ux * s1, y + uy * s1)]))
+                patio = any(patios.geometries[k].contains(q) for k in patios.query(q))
+                # lo que queda a la vista: la altura del muro menos la de cada volumen pegado
+                vista = [(v["zb"], v["zt"], "p" if patio else "c")]
+                for w in pegados:
+                    sig = []
+                    for a, b, t in vista:
+                        if w["zb"] > a + 0.05:
+                            sig.append((a, min(b, w["zb"]), "s" if t == "c" and w["de"] and not w["vuelo"] else t))
+                        if w["zt"] < b - 0.05:
+                            sig.append((max(a, w["zt"]), b, "p" if w["rc"] == rc else "m"))
+                    vista = [k for k in sig if k[1] - k[0] > 0.1]
+                for a, b, t in vista:
+                    if v["vuelo"] and t not in "ms":
+                        t = "g"
+                    for r in tramos:
+                        if r[2:] == [t, a, b] and abs(r[1] - s0) < 0.01:
+                            r[1] = s1
+                            break
+                    else:
+                        tramos.append([s0, s1, t, a, b])
+            for s0, s1, t, a, b in tramos:
+                r = [round(k, 2) for k in (x + ux * s0 - OX, y + uy * s0 - OY, x + ux * s1 - OX, y + uy * s1 - OY, a - OZ, b - OZ)]
+                mx, my = x + ux * (s0 + s1) / 2, y + uy * (s0 + s1) / 2
+                muros.append([t, *r, int(t == "c" and mira_ruta(mx, my, uy, -ux, 14))])
+                if a < v["z"] + 1:
+                    choque.append(r[:4])
+        tejas = []
+        tapado = unary_union(tapado) if tapado else None
+        for q, cota in tejado(v, tapado):
+            pts, idx = triangulos(q)
+            tejas.append([[round(float(c), 2) for a in pts for c in (a[0] - OX, a[1] - OY, cota(a) - OZ)], idx.tolist()])
+        d = {"n": v["de"] + v["n"], "t": round(v["zt"] - OZ, 2), "m": muros, "r": tejas, "k": choque, "p": int(not v["vuelo"] and p.area >= 12 and v["de"] + v["n"] > 1)}
+        if v["vuelo"]:
+            d["g"] = 1
+        if v["nave"]:
+            d["nave"] = 1
+        if v["de"]:  # techo visto desde abajo
+            pts, idx = triangulos(p)
+            d["b"] = [[round(float(c), 2) for a in pts for c in (a[0] - OX, a[1] - OY, v["zb"] - OZ)], idx.tolist()]
+        if v.get("frente"):  # línea de pilares
+            lin = unary_union([l.intersection(p.buffer(0.1)) for l in v["frente"]])
+            lin = linemerge(lin) if hasattr(lin, "geoms") else lin
+            d["s"] = []
+            for l in getattr(lin, "geoms", [lin]):
+                l = l.simplify(0.35)
+                for (x1, y1), (x2, y2) in zip(l.coords, l.coords[1:]):
+                    if math.dist((x1, y1), (x2, y2)) > 1.2:
+                        if not mira_ruta((x1 + x2) / 2, (y1 + y2) / 2, y2 - y1, x1 - x2, 99):
+                            x1, y1, x2, y2 = x2, y2, x1, y1
+                        d["s"].append([round(k, 2) for k in (x1 - OX, y1 - OY, x2 - OX, y2 - OY)])
+            for x1, y1, x2, y2 in d["s"]:  # los pilares también paran
+                largo = math.dist((x1, y1), (x2, y2))
+                k = max(1, round(largo / 3.3))
+                ux, uy = (x2 - x1) / largo, (y2 - y1) / largo
+                for h in range(k + 1):
+                    a = min(max(largo * h / k, 0.28), largo - 0.28)
+                    q = [(x1 + ux * (a + i) + uy * j, y1 + uy * (a + i) - ux * j) for i, j in ((-.28, 0), (.28, 0), (.28, -.55), (-.28, -.55), (-.28, 0))]
+                    choque += [[round(c, 2) for c in (*q0, *q1)] for q0, q1 in zip(q, q[1:])]
+        e["v"].append(d)
+    for rc, e in salida.items():
+        if rc[:7] in FICHAS:
+            e["f"] = FICHAS[rc[:7]]
+        e["n"], e["t"] = max(v["n"] for v in e["v"]), max(v["t"] for v in e["v"])
+        yield e.pop("pos"), e
 
 
 # ---------- suelo ----------
 def suelo_osm(caja):
     marco = box(*caja).buffer(20)
-    capas, arboles = collections.defaultdict(list), []
+    capas, arboles, calles = collections.defaultdict(list), [], []
     for e in json.loads((CRUDO / "osm.json").read_text(encoding="utf8"))["elements"]:
         t = e.get("tags", {})
         if e["type"] == "node":
@@ -192,15 +322,20 @@ def suelo_osm(caja):
         if not lineas or "tunnel" in t:
             continue
         via = t.get("highway")
+        if t.get("name") and (via or t.get("place") == "square"):
+            calles += [[t["name"], [round(v, 1) for x, y in c for v in (x - OX, y - OY)]] for c in lineas if marco.intersects(LineString(c))]
         if via in ANCHO and t.get("area") != "yes":
             capas["asfalto" if t.get("surface") not in ("sett", "paving_stones", "cobblestone") else "adoquin"] += [LineString(c).buffer(ANCHO[via] / 2) for c in lineas]
+        elif t.get("place") == "square" and len(lineas[0]) > 3 and lineas[0][0] == lineas[0][-1]:
+            capas["peatonal"].append(limpio(Polygon(lineas[0])))
         elif via == "pedestrian":  # lo peatonal manda sobre el asfalto que lo cruza
             capas["peatonal"] += [LineString(c).buffer(3.5) for c in lineas]
         elif t.get("leisure") in ("park", "garden") or t.get("landuse") in ("grass", "forest", "meadow") or t.get("natural") in ("wood", "scrub", "grassland"):
             capas["hierba"] += [limpio(p) for p in polygonize(unary_union([LineString(c) for c in lineas]))]
     peatonal = unary_union(capas.pop("peatonal", []))
-    capas["asfalto"] = [unary_union(capas["asfalto"]).difference(peatonal)]
-    return {k: limpio(unary_union(v).intersection(marco)) for k, v in capas.items()}, [a for a in arboles if marco.contains(Point(a))]
+    for k in ("asfalto", "adoquin"):
+        capas[k] = [unary_union(capas[k]).difference(peatonal)]
+    return {k: limpio(unary_union(v).intersection(marco)) for k, v in capas.items()}, [a for a in arboles if marco.contains(Point(a))], calles
 
 
 def convertir(tramo):
@@ -217,7 +352,7 @@ def convertir(tramo):
     fichas, cuerpos = leer_catastro(caja)
     for (x, y), e in edificios(fichas, cuerpos, suelo):
         sector(x, y)["edificios"].append(e)
-    capas, arboles = suelo_osm(caja)
+    capas, arboles, calles = suelo_osm(caja)
     ocupado = unary_union(list(cuerpos.values()))
     for clave, s in sectores.items():
         i, j = map(int, clave.split("_"))
@@ -243,6 +378,7 @@ def convertir(tramo):
     p = tramo["paseo"]
     indice = {"tramo": tramo["nombre"], "lado": LADO, "bajo": BAJO, "planta": PLANTA, "sectores": sorted(sectores),
               "relieve": {"x0": x0 - OX, "y0": y0 - OY, "paso": paso, "nx": nx, "ny": ny},
+              "calles": calles, "muebles": tramo.get("muebles", []),
               "paseo": [p[0] - OX, p[1] - OY, p[2] - OX, p[3] - OY]}
     (SALIDA / "indice.json").write_text(json.dumps(indice, ensure_ascii=False, separators=(",", ":")), encoding="utf8", newline="\n")
     ne = len({e["rc"] for s in sectores.values() for e in s["edificios"]})

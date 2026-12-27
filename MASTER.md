@@ -1,4 +1,4 @@
-# Documento maestro · Soria sandbox
+# Documento maestro · Soria: Vice City
 
 Referencia única del proyecto: qué se hace, cómo, en qué punto está y por qué se decidió. Si otro documento lo contradice, manda este. Actualizado: 27/12/2026.
 
@@ -7,12 +7,12 @@ Referencia única del proyecto: qué se hace, cómo, en qué punto está y por q
 | | |
 |---|---|
 | Fase abierta | Fase 0 · Cimientos: construida, **pendiente de que el usuario la dé por buena** |
-| Construido | Paseo por El Collado y alrededores: 518 edificios del Catastro, relieve, choques y carga por sectores. Tres renders en `renders/fase-0/` |
+| Construido | Paseo por El Collado y alrededores: 518 edificios del Catastro, relieve, choques y carga por sectores. Fachadas de la calle según foto. Tres renders en `renders/fase-0/` |
 | Repositorio | https://github.com/Rheras95/soria-sandbox (privado) |
 
 ## 2. Qué es
 
-Un paseo por Soria en primera persona, en el navegador, con la ciudad real. Nombre provisional. Inspirado en [Ciudad del Cierzo](https://davidmartcresp.github.io/zaragoza-sandbox/) (Zaragoza), sin copiar su código, modelos, textos ni identidad: no publica una licencia abierta.
+Un paseo por Soria en primera persona, en el navegador, con la ciudad real. Se llama «Soria: Vice City»; el repositorio conserva el nombre `soria-sandbox`. Inspirado en [Ciudad del Cierzo](https://davidmartcresp.github.io/zaragoza-sandbox/) (Zaragoza), sin copiar su código, modelos, textos ni identidad: no publica una licencia abierta.
 
 ## 3. Normas de trabajo
 
@@ -53,7 +53,18 @@ La fase 5 se dividirá al llegar a ella: tiene más de la mitad de los edificios
 
 **Hecho cuando:** se puede recorrer El Collado a pie, con fluidez y con las cuestas y alturas reales.
 
-**Aproximado en esta fase:** el Catastro da plantas, no metros (se supone 3,8 m en la baja y 3,05 m en las demás). Los monumentos y soportales salen aún como edificios corrientes: son de la fase 1. Ventanas, locales, balcones, colores y tejados son inventados.
+**Rehecha el 27/12/2026** tras la primera revisión del usuario («no identifico ningún lugar»). Qué estaba mal:
+- Las fachadas eran sorteadas. Ahora hay 86 fichas hechas mirando la foto de cada edificio (`datos/fichas.json`): color, material, huecos por planta, balcones, miradores, carpintería y soportal.
+- Se leía mal el Catastro: las franjas y salientes con menos plantas **vuelan sobre la calle** (soportales y miradores) y no cuentan la planta baja. Se apoyaban en el suelo como muros.
+- No había texturas de verdad. Ahora piedra, ladrillo, enfoscado, teja y pavimento son fotográficos (Poly Haven, CC0).
+- Luz más apagada, de tarde nublada, y título nuevo.
+
+**Aproximado en esta fase:**
+- El Catastro da plantas, no metros (se supone 3,8 m en la baja y 3,05 m en las demás).
+- En las fichas, el número exacto de huecos por planta sale del ancho del muro, no de contarlos en la foto. Las tiendas son genéricas, sin rótulos.
+- Las fotos del Catastro son de años distintos: algún edificio puede haber cambiado de color o de local.
+- Fuera de El Collado y sus plazas, las fachadas siguen siendo inventadas, con los tonos del centro.
+- La Fuente de los Leones y Santa María la Mayor están muy simplificadas; se modelan en la fase 1.
 
 ### Fase 1 · Centro histórico
 - Monumentos propios: Santo Domingo, San Juan de Rabanera, Palacio de los Condes de Gómara, Santa María la Mayor, Palacio de la Audiencia y Plaza Mayor.
@@ -123,6 +134,7 @@ La fase 5 se dividirá al llegar a ella: tiene más de la mitad de los edificios
 | OpenStreetMap | Calles, plazas, río, árboles, comercios | En uso | ODbL, © colaboradores de OpenStreetMap |
 | IGN, MDT de 5 m | Relieve | En uso. Viene redondeado a metros y se suaviza | CC BY 4.0 scne.es, según los créditos de la web de Zaragoza (confirmar antes de publicar) |
 | Google Street View | Consulta visual de fachadas | Uso por aprobar, ver abajo | Condiciones de Google |
+| Poly Haven | Texturas de piedra, ladrillo, enfoscado, teja y suelo | En uso | CC0 |
 | Fotos propias | Texturas, colores y detalle de monumentos | Propuesta | Del usuario |
 
 Catastro es imprescindible: en OpenStreetMap solo 139 elementos indican plantas, para 1.768 edificios. Los originales van a `datos/crudo/`, que no se sube a git.
@@ -174,12 +186,14 @@ Blender no puede dibujar el paseo en directo dentro del navegador. Da los modelo
 ### Cómo se usa
 | Paso | Orden |
 |---|---|
+| Fotos de fachada (referencia) | `python herramientas/fotos.py` |
+| Texturas | `python herramientas/texturas.py` |
 | Preparar Python | `pip install -r herramientas/requisitos.txt` (en Windows, con el entorno en una ruta corta) |
 | Bajar los datos | `python herramientas/descargar.py` |
 | Convertirlos | `python herramientas/convertir.py collado` |
 | Ver el paseo | `python -m http.server 5173 --directory web` y abrir http://localhost:5173 |
 | Probar | `node --test pruebas/recorrido.mjs` |
-| Renders | `node herramientas/exportar.mjs` y después `blender -b -P herramientas/render.py -- renders/fase-0 96` (después se pasan a JPG) |
+| Renders | `node herramientas/exportar.mjs` y después `blender -b -P herramientas/render.py -- renders/fase-0 40` |
 
 Los recuadros que se convierten en cada fase están en `datos/tramos.json`.
 
@@ -197,6 +211,8 @@ Los recuadros que se convierten en cada fase están en `datos/tramos.json`.
 | 27/12/2026 | Añadir al final Duero y San Saturio, Camaretas y Las Casas | Usuario |
 | 27/12/2026 | Referenciar los edificios con datos públicos y fotos de internet | Usuario |
 | 27/12/2026 | Plan aprobado y fase 0 abierta | Usuario |
+| 27/12/2026 | Título: «Soria: Vice City» | Usuario |
+| 27/12/2026 | Texturas cuidadas a partir de imágenes y luz más apagada | Usuario |
 | 27/12/2026 | Prescindir de Vite: `npm` está estropeado en el equipo y el proyecto no lo necesita | Claude, por revisar |
 | 27/12/2026 | Repositorio privado `soria-sandbox` | Claude, por revisar |
 
@@ -207,7 +223,7 @@ Los recuadros que se convierten en cada fase están en `datos/tramos.json`.
 - [x] El uso de Street View solo como consulta visual.
 - [x] Abrir la fase 0.
 - [ ] Cierre de la fase 0 y su push.
-- [ ] Nombre definitivo (en pantalla pone «Soria a pie») (no bloquea).
+- [ ] «Vice City» es marca de Take-Two (Rockstar). Para uso privado no bloquea; decidir antes de publicar en la fase 9 
 - [ ] Repositorio público o privado (no bloquea hasta la fase 9).
 
 ## 9. Diario
@@ -215,3 +231,4 @@ Los recuadros que se convierten en cada fase están en `datos/tramos.json`.
 - **27/12/2026** · Analizada la web de Zaragoza. Descargado OpenStreetMap y contadas las zonas. Creado el repositorio privado con el primer plan. Escrito este documento.
 - **27/12/2026** · Añadidas tres zonas al final. San Polo y San Saturio pasan de la fase 4 a la 6. Probadas las fotos de fachada del Catastro y contadas las de Wikimedia Commons.
 - **27/12/2026** · Fase 0 construida. OSM y Catastro casan con unos 2 cm de desfase en 872 edificios. La prueba automática recorre 415 m de El Collado en los dos sentidos, con 6,4 m de desnivel, sin atascos ni atravesar muros. 60 imágenes por segundo en el equipo del usuario, medidas en una ventana de 1.211 × 908.
+- **27/12/2026** · Primera revisión de la fase 0: rechazada por falta de parecido. Revisadas las fotos de 95 edificios, escritas 86 fichas, corregida la lectura de soportales y miradores, texturas y luz nuevas.

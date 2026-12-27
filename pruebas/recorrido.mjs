@@ -9,12 +9,12 @@ const leer = r => JSON.parse(readFileSync(new URL('../' + r, import.meta.url), '
 const indice = leer('web/datos/indice.json'), bin = readFileSync(new URL('../web/datos/relieve.bin', import.meta.url));
 const relieve = new Relieve(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length), indice.relieve);
 const sectores = indice.sectores.map(c => [c, leer(`web/datos/s${c}.json`)]);
-const muros = sectores.flatMap(([, s]) => s.edificios.flatMap(e => e.k));
+const muros = sectores.flatMap(([, s]) => s.edificios.flatMap(e => e.v.flatMap(v => v.k)));
 const { puntos } = leer('pruebas/ruta-collado.json');
 
 function nuevo(x, y) {
   const j = new Jugador(relieve, indice.paseo);
-  for (const [c, s] of sectores) j.anadirMuros(c, s.edificios.flatMap(e => e.k));
+  for (const [c, s] of sectores) j.anadirMuros(c, s.edificios.flatMap(e => e.v.flatMap(v => v.k)));
   j.colocar(x, y, 0);
   return j;
 }
@@ -30,7 +30,7 @@ test('el índice y los ficheros de sectores coinciden', () => {
 test('los edificios tienen datos coherentes', () => {
   for (const [c, s] of sectores) for (const e of s.edificios) {
     assert.ok(e.n >= 1 && e.n <= 20, `${c} ${e.rc}: ${e.n} plantas`);
-    assert.ok(e.t > e.z && e.m.flat().every(v => v !== null && !Number.isNaN(v)), e.rc);
+    assert.ok(e.t > e.z && e.v.every(v => v.m.flat().every(q => q !== null && !Number.isNaN(q))), e.rc);
   }
 });
 
