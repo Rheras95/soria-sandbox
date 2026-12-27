@@ -6,8 +6,8 @@ Referencia única del proyecto: qué se hace, cómo, en qué punto está y por q
 
 | | |
 |---|---|
-| Fase abierta | Fase 0 · Cimientos: construida, **pendiente de que el usuario la dé por buena** |
-| Construido | **Videojuego** sobre El Collado y la Plaza Mayor: seis encargos, doce escudos, moto, coche, peatones, plano, radio y hora del día. Debajo, el paseo por El Collado y alrededores: 518 edificios del Catastro, relieve, choques y carga por sectores. Fachadas de la calle según foto. Plaza Mayor, mercado e iglesias modelados aparte. Nueve renders en `renders/fase-0/`, **anteriores a la cuarta revisión: hay que repetirlos antes del push** |
+| Fase abierta | Ninguna. La fase 0 está **aprobada y cerrada (v0.1)**. La fase 1 espera el sí del usuario |
+| Construido | **Videojuego** sobre El Collado y la Plaza Mayor: seis encargos, doce escudos, moto, coche, peatones, plano, radio y hora del día. Debajo, el paseo por El Collado y alrededores: 518 edificios del Catastro, relieve, choques y carga por sectores. Fachadas de la calle según foto. Plaza Mayor, mercado e iglesias modelados aparte. Once renders en `renders/fase-0/` |
 | Repositorio | https://github.com/Rheras95/soria-sandbox (privado) |
 
 ## 2. Qué es
@@ -49,7 +49,7 @@ La fase 5 se dividirá al llegar a ella: tiene más de la mitad de los edificios
 - [x] Carga por sectores de 100 m, para que las fases siguientes solo añadan zonas.
 - [x] Comprobación automática escrita. Se ejecutará en GitHub con el primer push.
 - [x] Renders en Blender con la misma geometría del juego.
-- [ ] Aprobación del usuario.
+- [x] Aprobación del usuario (27/12/2026).
 
 **Hecho cuando:** se puede recorrer El Collado a pie, con fluidez y con las cuestas y alturas reales.
 
@@ -270,6 +270,7 @@ Los recuadros que se convierten en cada fase están en `datos/tramos.json`.
 | 27/12/2026 | Enlace para el móvil: https://claude.ai/artifact/CXqFdTFxZE9eXtv7nohJ2o (privado, solo su cuenta) | Usuario |
 | 27/12/2026 | Convertirlo en videojuego, como el de Zaragoza | Usuario |
 | 27/12/2026 | Poner el mercado moderno y repasar los edificios que no corresponden | Usuario |
+| 27/12/2026 | Fase 0 aprobada: rehacer los renders y push, sin abrir la fase 1 | Usuario |
 | 27/12/2026 | Historia, personajes, precios y tiempos de los encargos | Claude, por revisar |
 | 27/12/2026 | Prescindir de Vite: `npm` está estropeado en el equipo y el proyecto no lo necesita | Claude, por revisar |
 | 27/12/2026 | Repositorio privado `soria-sandbox` | Claude, por revisar |
@@ -280,7 +281,9 @@ Los recuadros que se convierten en cada fase están en `datos/tramos.json`.
 - [x] La ficha por referencia catastral y los tres niveles de detalle.
 - [x] El uso de Street View solo como consulta visual.
 - [x] Abrir la fase 0.
-- [ ] Cierre de la fase 0 y su push.
+- [x] Cierre de la fase 0 y su push.
+- [ ] Unir `fase-0-cimientos` con `main`.
+- [ ] Abrir la fase 1.
 - [ ] Historia, personajes y dificultad del juego.
 - [ ] Trazado de las tapias: siguen la distancia a la calle, no la linde real.
 - [ ] «Vice City» es marca de Take-Two (Rockstar). Para uso privado no bloquea; decidir antes de publicar en la fase 9 
@@ -296,3 +299,4 @@ Los recuadros que se convierten en cada fase están en `datos/tramos.json`.
 - **27/12/2026** · Tercera revisión: huecos, fincas, Arco del Cuerno, la Tarta, moto, mandos táctiles y primera versión para el móvil.
 - **27/12/2026** · El paseo pasa a ser videojuego. Un jugador automático cumple los seis encargos en `pruebas/juego.mjs` con los muros de verdad.
 - **27/12/2026** · Cuarta revisión: mercado de 2017, tres iglesias, Diputación y 253 fichas nuevas. Al cotejarlas con las fotos se corrigieron plantas, bajos y colores, y se retiraron dos fichas de edificios sin foto. Pasan las 14 pruebas.
+- **27/12/2026** · Cierre de la fase 0. Repetidos los nueve renders y añadidos el mercado y San Juan de Rabanera. Push de `fase-0-cimientos` y etiqueta `v0.1`.

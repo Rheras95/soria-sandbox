@@ -230,7 +230,8 @@ SALIDA.mkdir(parents=True, exist_ok=True)
 escena.render.image_settings.file_format, escena.render.image_settings.quality = "JPEG", 90
 # nombre, x, y, altura sobre el suelo, rumbo y cabeceo en grados, focal
 for nombre, x, y, h, rumbo, cab, focal in (("collado", -62, 31.5, 1.7, -8, 8, 22), ("plaza-san-blas", 30, 20, 1.7, -128, 14, 20), ("ayuntamiento", 158, -52, 1.7, -117, 9, 21),
-                                           ("santa-maria-la-mayor", 172, -58, 1.7, 96, 13, 20), ("dona-urraca", 205, -50, 1.7, -6, 7, 24), ("la-tarta", 28, 15, 1.7, 88, 6, 22), ("arco-del-cuerno", 150.5, -50, 1.7, 88, 8, 24), ("plaza-mayor", 129, -60, 3.2, 12, 5, 19), ("fuente-de-los-leones", 145, -55.5, 1.7, 99, 12, 26)):
+                                           ("santa-maria-la-mayor", 172, -58, 1.7, 96, 13, 20), ("dona-urraca", 205, -50, 1.7, -6, 7, 24), ("la-tarta", 28, 15, 1.7, 88, 6, 22), ("arco-del-cuerno", 150.5, -50, 1.7, 88, 8, 24), ("plaza-mayor", 129, -60, 3.2, 12, 5, 19), ("fuente-de-los-leones", 145, -55.5, 1.7, 99, 12, 26),
+                                           ("mercado", 5, 107, 1.7, 76, 7, 21), ("san-juan-de-rabanera", -48.4, -87.3, 1.7, -14, 9, 22)):
     if SOLO and nombre not in SOLO:
         continue
     cam.location = (x, y, float(altura(x, y)) + h)
