@@ -282,7 +282,7 @@ Los recuadros que se convierten en cada fase están en `datos/tramos.json`.
 - [x] El uso de Street View solo como consulta visual.
 - [x] Abrir la fase 0.
 - [x] Cierre de la fase 0 y su push.
-- [ ] Unir `fase-0-cimientos` con `main`.
+- [x] Unir `fase-0-cimientos` con `main` (27/12/2026).
 - [ ] Abrir la fase 1.
 - [ ] Historia, personajes y dificultad del juego.
 - [ ] Trazado de las tapias: siguen la distancia a la calle, no la linde real.
@@ -300,3 +300,4 @@ Los recuadros que se convierten en cada fase están en `datos/tramos.json`.
 - **27/12/2026** · El paseo pasa a ser videojuego. Un jugador automático cumple los seis encargos en `pruebas/juego.mjs` con los muros de verdad.
 - **27/12/2026** · Cuarta revisión: mercado de 2017, tres iglesias, Diputación y 253 fichas nuevas. Al cotejarlas con las fotos se corrigieron plantas, bajos y colores, y se retiraron dos fichas de edificios sin foto. Pasan las 14 pruebas.
 - **27/12/2026** · Cierre de la fase 0. Repetidos los nueve renders y añadidos el mercado y San Juan de Rabanera. Push de `fase-0-cimientos` y etiqueta `v0.1`.
+- **27/12/2026** · Unida la fase 0 con `main`, con el sí del usuario. La fase 1 sigue sin abrir.
