@@ -38,7 +38,7 @@ const cielo = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 12), new THREE.Sh
       #include <colorspace_fragment>
     }`,
 }));
-escena.add(cielo, new THREE.HemisphereLight(0xcfd8e0, 0x8c8172, 2));
+escena.add(cielo, new THREE.HemisphereLight(0xe2ddd2, 0x94826c, 2.05));
 const sol = new THREE.DirectionalLight(0xffe9cc, 1.6), HACIA = new THREE.Vector3(-.42, .72, .55).normalize();
 sol.castShadow = true;
 sol.shadow.mapSize.set(2048, 2048);
@@ -159,6 +159,7 @@ function cuadro(t) {
 try {
   indice = await pedir('indice.json');
   relieve = new Relieve(await pedir('relieve.bin', 'arrayBuffer'), indice.relieve);
+  relieve.pisos = indice.pisos;
   jugador = new Jugador(relieve, indice.paseo);
   jugador.colocar(...INICIO);
   mats = await crearMateriales();

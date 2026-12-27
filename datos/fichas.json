@@ -1,5 +1,5 @@
 {
-  "_nota": "Una ficha por edificio, hecha mirando su foto de fachada. Clave: 7 primeras cifras de la referencia catastral. m/c: material y color del muro; j: jambas; bm/b/g: planta baja (T locales, S ventanas pequeñas, R arcos); h: huecos por planta desde la primera (B balcón, C balcón corrido, V ventana, A arco, D arco con balcón corrido, G galería, K muro cortina, - ciego); mir: color del mirador; carp: carpintería (m madera, b blanca, p persiana, v verde, g gris); sop: soportal (d dintel, a arcos); al: alcance en metros; vu: planta donde empieza el vuelo.",
+  "_nota": "Una ficha por edificio, hecha mirando su foto de fachada. Clave: 7 primeras cifras de la referencia catastral. m/c: material y color del muro; j: jambas; bm/b/g: planta baja (T locales, S ventanas pequeñas, R arcos); h: huecos por planta desde la primera (B balcón, C balcón corrido, V ventana, A arco, D arco con balcón corrido, G galería, K muro cortina, - ciego); mir: color del mirador; carp: carpintería (m madera, b blanca, p persiana, v verde, g gris); sop: soportal (d dintel, a arcos); al: alcance en metros; vu: planta donde empieza el vuelo. Monumentos (mon): hb y hp, alturas en metros de la planta baja y las demás; iguala, todas las partes a la altura de tope; alza, cuánto se levanta sobre la plaza; tope, plantas que se dibujan; suma, plantas que se añaden; lado, hacia dónde mira el soportal; arcos, margen y pilar, reparto de la arquería; escaleras, metros en que empieza y acaba cada una.",
   "fichas": {
     "4239910": {"m": "revoco", "c": "e9e6df", "j": "d8b89a", "bm": "revoco", "b": "e6e0d6", "g": "T", "h": "BBBB", "mir": "2a2d30", "carp": "v", "sop": "-"},
     "4239911": {"m": "revoco", "c": "e9dfc8", "j": "cbb590", "bm": "revoco", "b": "d8cdb6", "g": "T", "h": "BBB", "mir": "5a2f2a", "carp": "m", "sop": "-"},
@@ -39,8 +39,8 @@
     "4639015": {"m": "revoco", "c": "ecc95a", "j": "e6dcc0", "bm": "revoco", "b": "3a2e24", "g": "T", "h": "CBB", "mir": "5a3226", "carp": "m", "sop": "-"},
     "4639013": {"m": "revoco", "c": "cfc8bc", "j": "b8b0a2", "bm": "sillar", "b": "c4b496", "g": "T", "h": "BBBB", "mir": "5a646c", "carp": "g", "sop": "-"},
     "4639012": {"m": "revoco", "c": "eee9dc", "j": "d9c8a0", "bm": "sillar", "b": "d9c8a0", "g": "T", "h": "BBBB", "mir": "8a949a", "carp": "b", "sop": "-"},
-    "4639011": {"m": "sillar", "c": "dcb98a", "j": "c9a06c", "bm": "sillar", "b": "d0a874", "g": "R", "h": "-DAA", "mir": "4a2c22", "carp": "m", "sop": "-"},
-    "4639009": {"m": "mamposteria", "c": "c2a074", "j": "b08a62", "bm": "mamposteria", "b": "b89468", "g": "S", "h": "GGG", "mir": "7c8688", "carp": "b", "sop": "-", "nave": 11, "navec": "c0855f"},
+    "4639011": {"m": "sillar", "c": "d9bd90", "j": "cba672", "bm": "sillar", "b": "cfab78", "g": "S", "h": "AAA", "mir": "4a2c22", "carp": "m", "sop": "-", "mon": "comun", "iguala": 1, "hb": 5.3, "hp": 3.15, "tope": 4},
+    "4639009": {"m": "mamposteria", "c": "c2a074", "j": "b08a62", "bm": "mamposteria", "b": "b89468", "g": "S", "h": "GGG", "mir": "7c8688", "carp": "b", "sop": "-", "mon": "iglesia", "nave": 14, "navec": "cfa878"},
     "4639010": {"m": "mamposteria", "c": "c2a074", "j": "b08a62", "bm": "mamposteria", "b": "b89468", "g": "S", "h": "GGG", "mir": "7c8688", "carp": "b", "sop": "-"},
     "4538907": {"m": "revoco", "c": "e8d49a", "j": "cdb88c", "bm": "revoco", "b": "d8c48c", "g": "T", "h": "BBB", "mir": "1f3a34", "carp": "m", "sop": "-"},
     "4538908": {"m": "ladrillo", "c": "a8402c", "j": "dcc79c", "bm": "sillar", "b": "d8c498", "g": "T", "h": "BBB", "mir": "1f3a34", "carp": "m", "sop": "-"},
@@ -78,14 +78,24 @@
     "4538903": {"m": "revoco", "c": "ecc76a", "j": "dcc498", "bm": "sillar", "b": "dcc498", "g": "T", "h": "CBV", "mir": "1f2022", "carp": "m", "sop": "d"},
     "4538904": {"m": "revoco", "c": "e8dcb0", "j": "d3c8a4", "bm": "revoco", "b": "4a3324", "g": "T", "h": "BBB", "mir": "2f6a52", "carp": "v", "sop": "-"},
     "4538905": {"m": "revoco", "c": "c49a86", "j": "dcc0a4", "bm": "sillar", "b": "e0d2b4", "g": "T", "h": "CCC", "mir": "8a5a48", "carp": "p", "sop": "a", "al": 34},
-    "4738005": {"m": "sillar", "c": "d8ba80", "j": "cda968", "bm": "sillar", "b": "d3b278", "g": "S", "h": "C", "mir": "4a2c22", "carp": "m", "sop": "a", "al": 60, "reloj": 1},
-    "4638801": {"m": "sillar", "c": "d8b48c", "j": "cda070", "bm": "sillar", "b": "d3ac80", "g": "S", "h": "CV", "mir": "4a2c22", "carp": "m", "sop": "a", "al": 60},
+    "4738005": {"m": "sillar", "c": "d2ae78", "j": "e4cb9c", "bm": "sillar", "b": "c9a66e", "g": "S", "h": "B", "mir": "4a2c22", "carp": "m", "sop": "a", "al": 60, "lado": [-1, 0], "ymin": -80, "mon": "audiencia", "hb": 6.0, "hp": 4.1, "alza": 0.12, "tope": 2, "arcos": 5, "margen": [2.4, 0.7], "pilar": 0.5},
+    "4638801": {"m": "sillar", "c": "d9b783", "j": "ead6ae", "bm": "sillar", "b": "d2b07c", "g": "S", "h": "VV", "mir": "4a2c22", "carp": "m", "sop": "a", "al": 60, "lado": [0, 1], "mon": "ayuntamiento", "hb": 4.55, "hp": 3.45, "alza": 0.6, "tope": 3, "arcos": 13, "margen": [1.35, 1.35], "pilar": 0.24, "escaleras": [[2.5, 8.6], [14.6, 23.8], [29.8, 35.9]]},
     "4539602": {"m": "sillar", "c": "c4c0a8", "j": "a8a48c", "bm": "sillar", "b": "c9c0a0", "g": "R", "h": "AVA", "mir": "c9c0a0", "carp": "m", "sop": "-"},
     "4440111": {"m": "revoco", "c": "e3c69c", "j": "cdb084", "bm": "sillar", "b": "e6dcc4", "g": "T", "h": "B", "mir": "4a2c22", "carp": "m", "sop": "-"},
     "4640005": {"m": "revoco", "c": "e8d3a0", "j": "cdb084", "bm": "sillar", "b": "cdb88c", "g": "T", "h": "BBBB", "mir": "2e3b38", "carp": "p", "sop": "-"},
     "4640004": {"m": "revoco", "c": "e6d8b0", "j": "c9ae84", "bm": "sillar", "b": "c09a70", "g": "R", "h": "BBB", "mir": "b8bcb8", "carp": "m", "sop": "-"},
     "4539607": {"m": "mamposteria", "c": "c08a5a", "j": "b98a54", "bm": "sillar", "b": "c4935a", "g": "S", "h": "V", "mir": "4a2c22", "carp": "m", "sop": "-"},
     "4640002": {"m": "sillar", "c": "d0a970", "j": "b98f58", "bm": "sillar", "b": "c9a066", "g": "S", "h": "BA", "mir": "4a2c22", "carp": "m", "sop": "-"},
-    "4238301": {"m": "revoco", "c": "c9c2b4", "j": "6a6a68", "bm": "revoco", "b": "5a5a58", "g": "T", "h": "VVVVVVV", "mir": "3a3c3e", "carp": "g", "sop": "-"}
+    "4238301": {"m": "revoco", "c": "c9c2b4", "j": "6a6a68", "bm": "revoco", "b": "5a5a58", "g": "T", "h": "VVVVVVV", "mir": "3a3c3e", "carp": "g", "sop": "-"},
+    "4738001": {"m": "mamposteria", "c": "b39372", "j": "cdb088", "bm": "mamposteria", "b": "b39372", "g": "S", "h": "---", "mir": "4a2c22", "carp": "m", "sop": "-", "mon": "urraca", "hb": 3.6, "hp": 2.85, "suma": 1},
+    "4739418": {"m": "revoco", "c": "e0c0b2", "j": "cbb9a4", "bm": "revoco", "b": "d9c8b8", "g": "S", "h": "VV", "mir": "4a2c22", "carp": "b", "sop": "-"},
+    "4739415": {"m": "revoco", "c": "e6e2d8", "j": "c9bda6", "bm": "revoco", "b": "ddd6c8", "g": "T", "h": "BBB", "mir": "4a2c22", "carp": "m", "sop": "-"},
+    "4739414": {"m": "revoco", "c": "deb4a0", "j": "cbb08c", "bm": "revoco", "b": "d4a890", "g": "S", "h": "BB", "mir": "4a2c22", "carp": "m", "sop": "-"},
+    "4738501": {"m": "revoco", "c": "d9b862", "j": "ece6d6", "bm": "revoco", "b": "c9a650", "g": "T", "h": "VVV", "mir": "4a2c22", "carp": "b", "sop": "-"},
+    "4739419": {"m": "revoco", "c": "c9a060", "j": "d8c8a8", "bm": "revoco", "b": "c9b48c", "g": "S", "h": "VV", "mir": "4a2c22", "carp": "m", "sop": "-"},
+    "4639005": {"m": "sillar", "c": "d8a868", "j": "c09058", "bm": "sillar", "b": "c9a068", "g": "S", "h": "BB", "mir": "4a2c22", "carp": "m", "sop": "-"},
+    "4639006": {"m": "mamposteria", "c": "c9a070", "j": "b98a54", "bm": "mamposteria", "b": "c09464", "g": "S", "h": "BB", "mir": "4a2c22", "carp": "m", "sop": "-"},
+    "4639002": {"m": "sillar", "c": "d2bd98", "j": "c4ab80", "bm": "revoco", "b": "b5a894", "g": "S", "h": "VVVV", "mir": "4a2c22", "carp": "m", "sop": "-"},
+    "4639001": {"m": "ladrillo", "c": "b5694c", "j": "c9b8a0", "bm": "revoco", "b": "c9b48c", "g": "T", "h": "VVV", "mir": "4a2c22", "carp": "b", "sop": "-"}
   }
 }

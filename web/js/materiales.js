@@ -61,8 +61,13 @@ export function materialSuelo(mapa, [losa, adoquin, asfalto]) {
         vec2 b = (.5 - abs(fract(q) - .5)) * t;
         float junta = (1. - smoothstep(.004, .012 + fwidth(p.x), min(b.x, b.y))) * lejos;
         // granito gris claro con bandas rojizas, como el pavimento real
-        float banda = max(franja(p.x, 10.8, .9), franja(p.y, 7.2, .6));
+        float plaza = smoothstep(106., 108., vSuelo.x) * (1. - smoothstep(228., 230., vSuelo.x)) * smoothstep(27., 29., vSuelo.y + (vSuelo.x - 108.) * .22) * (1. - smoothstep(82., 84., vSuelo.y));
+        float banda = (1. - plaza) * max(franja(p.x, 10.8, .9), franja(p.y, 7.2, .6));
         vec3 c = mix(vec3(.37, .345, .31), vec3(.255, .185, .155), banda);
+        // en la Plaza Mayor no hay bandas: losas grises, doradas y rosadas mezcladas
+        float tipoLosa = azar(floor(q) + 3.7);
+        vec3 mezclaLosa = tipoLosa < .45 ? vec3(.33, .315, .29) : tipoLosa < .75 ? vec3(.39, .33, .27) : vec3(.36, .275, .235);
+        c = mix(c, mix(vec3(.355, .31, .27), mezclaLosa, .35 + .65 * lejos), plaza);
         c *= (1. + (azar(floor(q)) - .5) * .16 * lejos) * (1. - .4 * junta) * mix(vec3(1.), texture2D(tLosa, p / 3.).rgb / .42, .55);
         c = mix(c, vec3(.17, .16, .15) * texture2D(tAdoquin, p / 1.5).rgb / .42, smoothstep(.35, .65, zona.b));
         c = mix(c, vec3(.085, .087, .092) * texture2D(tAsfalto, p / 2.5).rgb / .42, smoothstep(.45, .55, zona.r));

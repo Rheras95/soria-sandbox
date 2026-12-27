@@ -4,7 +4,8 @@ import { registerHooks } from 'node:module';
 
 const raiz = new URL('../', import.meta.url);
 registerHooks({ resolve: (n, c, sig) => n === 'three' ? { url: new URL('web/lib/three.module.js', raiz).href, format: 'module', shortCircuit: true } : sig(n, c) });
-const { geometriaSector, BALCON, FAROL } = await import('../web/js/sector.js');
+const { geometriaSector } = await import('../web/js/sector.js');
+const { BALCON, FAROL } = await import('../web/js/piezas.js');
 const { Relieve } = await import('../web/js/relieve.js');
 const leer = r => JSON.parse(readFileSync(new URL('web/datos/' + r, raiz), 'utf8'));
 const cm = v => Math.round(v * 1000) / 1000;

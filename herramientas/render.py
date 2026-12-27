@@ -1,5 +1,5 @@
 """Render de una fase en Blender, con la geometría del juego (datos/crudo/blender.json).
-Uso: blender -b -P herramientas/render.py -- <carpeta de salida> [muestras]"""
+Uso: blender -b -P herramientas/render.py -- <carpeta de salida> [muestras] [vista,vista…]"""
 import json, math, pathlib, sys, time
 import bpy, numpy as np
 from mathutils import Matrix, Vector
@@ -7,6 +7,7 @@ from mathutils import Matrix, Vector
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 args = sys.argv[sys.argv.index("--") + 1:]
 SALIDA, MUESTRAS = pathlib.Path(args[0]).resolve(), int(args[1]) if len(args) > 1 else 64
+SOLO = args[2].split(",") if len(args) > 2 else []  # nombres de las vistas que se quieren
 D = json.loads((RAIZ / "datos/crudo/blender.json").read_text(encoding="utf8"))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 escena = bpy.context.scene
@@ -166,6 +167,17 @@ granito = losas(.9, .6, .006, (.37, .345, .31), (.32, .30, .27), (.19, .175, .15
 rojas = losas(.9, .6, .006, (.26, .185, .155), (.23, .165, .14), (.13, .1, .085)).outputs["Color"]
 bandas = losas(10.8, 7.2, .4, (0, 0, 0), (0, 0, 0), (1, 1, 1)); bandas.offset = 0
 col = mezcla(n, l, granito, rojas, bandas.outputs["Color"])
+# en la Plaza Mayor, losas grises, doradas y rosadas sin bandas
+xyz, dentro = n.new("ShaderNodeSeparateXYZ"), None
+l.new(geo.outputs["Position"], xyz.inputs[0])
+for eje, signo, valor in ((0, "GREATER_THAN", 107), (0, "LESS_THAN", 229), (1, "LESS_THAN", -30), (1, "GREATER_THAN", -83)):
+    k = n.new("ShaderNodeMath"); k.operation = signo; l.new(xyz.outputs[eje], k.inputs[0]); k.inputs[1].default_value = valor
+    if dentro:
+        por = n.new("ShaderNodeMath"); por.operation = "MULTIPLY"; l.new(dentro, por.inputs[0]); l.new(k.outputs[0], por.inputs[1]); dentro = por.outputs[0]
+    else:
+        dentro = k.outputs[0]
+mixtas = mezcla(n, l, losas(.9, .6, .006, (.33, .315, .29), (.36, .265, .22), (.18, .16, .14)).outputs["Color"], losas(.9, .6, .006, (.42, .35, .28), (.31, .30, .285), (.18, .16, .14)).outputs["Color"], .5)
+col = mezcla(n, l, col, mixtas, dentro)
 col = mezcla(n, l, col, piso("losa", 3, (1, 1, 1)), .5, "MULTIPLY")
 col = mezcla(n, l, col, piso("adoquin", 1.5, (.17, .16, .15)), sep.outputs[2])
 col = mezcla(n, l, col, piso("asfalto", 2.5, (.085, .087, .092)), sep.outputs[0])
@@ -209,13 +221,16 @@ escena.cycles.samples, escena.cycles.use_denoising, escena.cycles.max_bounces = 
 escena.render.resolution_x, escena.render.resolution_y = 1600, 900
 escena.view_settings.view_transform = "AgX"
 escena.view_settings.look = "AgX - Base Contrast"
-escena.view_settings.exposure = .75
+escena.view_settings.exposure = .6
 cam = bpy.data.objects.new("camara", bpy.data.cameras.new("camara")); escena.collection.objects.link(cam); escena.camera = cam
 cam.data.clip_end = 2000
 SALIDA.mkdir(parents=True, exist_ok=True)
 escena.render.image_settings.file_format, escena.render.image_settings.quality = "JPEG", 90
 # nombre, x, y, altura sobre el suelo, rumbo y cabeceo en grados, focal
-for nombre, x, y, h, rumbo, cab, focal in (("collado", -62, 31.5, 1.7, -8, 8, 22), ("plaza-san-blas", 30, 20, 1.7, -128, 14, 20), ("plaza-mayor", 134, -44, 1.7, -36, 7, 20)):
+for nombre, x, y, h, rumbo, cab, focal in (("collado", -62, 31.5, 1.7, -8, 8, 22), ("plaza-san-blas", 30, 20, 1.7, -128, 14, 20), ("ayuntamiento", 158, -52, 1.7, -117, 9, 21),
+                                           ("santa-maria-la-mayor", 172, -58, 1.7, 96, 13, 20), ("dona-urraca", 205, -50, 1.7, -6, 7, 24), ("plaza-mayor", 129, -60, 3.2, 12, 5, 19), ("fuente-de-los-leones", 145, -55.5, 1.7, 99, 12, 26)):
+    if SOLO and nombre not in SOLO:
+        continue
     cam.location = (x, y, float(altura(x, y)) + h)
     cam.rotation_euler = (math.radians(90 + cab), 0, math.radians(rumbo - 90)); cam.data.lens = focal
     escena.render.filepath = str(SALIDA / f"{nombre}.jpg")

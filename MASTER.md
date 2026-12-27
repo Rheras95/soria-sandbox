@@ -7,7 +7,7 @@ Referencia única del proyecto: qué se hace, cómo, en qué punto está y por q
 | | |
 |---|---|
 | Fase abierta | Fase 0 · Cimientos: construida, **pendiente de que el usuario la dé por buena** |
-| Construido | Paseo por El Collado y alrededores: 518 edificios del Catastro, relieve, choques y carga por sectores. Fachadas de la calle según foto. Tres renders en `renders/fase-0/` |
+| Construido | Paseo por El Collado y alrededores: 518 edificios del Catastro, relieve, choques y carga por sectores. Fachadas de la calle según foto. Plaza Mayor modelada aparte. Siete renders en `renders/fase-0/` |
 | Repositorio | https://github.com/Rheras95/soria-sandbox (privado) |
 
 ## 2. Qué es
@@ -54,17 +54,29 @@ La fase 5 se dividirá al llegar a ella: tiene más de la mitad de los edificios
 **Hecho cuando:** se puede recorrer El Collado a pie, con fluidez y con las cuestas y alturas reales.
 
 **Rehecha el 27/12/2026** tras la primera revisión del usuario («no identifico ningún lugar»). Qué estaba mal:
-- Las fachadas eran sorteadas. Ahora hay 86 fichas hechas mirando la foto de cada edificio (`datos/fichas.json`): color, material, huecos por planta, balcones, miradores, carpintería y soportal.
+- Las fachadas eran sorteadas. Ahora hay 96 fichas hechas mirando la foto de cada edificio (`datos/fichas.json`): color, material, huecos por planta, balcones, miradores, carpintería y soportal.
 - Se leía mal el Catastro: las franjas y salientes con menos plantas **vuelan sobre la calle** (soportales y miradores) y no cuentan la planta baja. Se apoyaban en el suelo como muros.
 - No había texturas de verdad. Ahora piedra, ladrillo, enfoscado, teja y pavimento son fotográficos (Poly Haven, CC0).
 - Luz más apagada, de tarde nublada, y título nuevo.
+
+**Plaza Mayor revisada el 27/12/2026** con unas 60 fotos de Wikimedia Commons. Se modela aparte en `web/js/plaza.js`:
+
+| Edificio | Qué se ha reproducido de las fotos |
+|---|---|
+| Ayuntamiento (Doce Linajes) | 13 arcos sobre andén elevado, 3 escalinatas con pretiles y 6 farolas, 11 balcones en grupos de 3, 5 y 3 con frontones, 12 ventanas, escudo redondo y 14 remates |
+| Santa María la Mayor | Portada románica con arquivoltas, columnas y tejaroz de canecillos; ventanas, bajantes, contrafuertes con pináculos; estatua de Leonor |
+| Torre de Doña Urraca | Mampostería con esquinas de sillar, puerta, dos balcones, relieve superior y muro contiguo con puerta en arco y reja |
+| Audiencia | 5 arcos, balcón corrido, 4 balcones con frontón, reloj y campanario de hierro |
+| Casa del Común | 4 vanos en arco por planta, balcón corrido, portón y Arco del Cuerno |
+| Fuente de los Leones | Vaso con pilares y cadenas, peñasco, dos leones y obelisco con piña |
+
+**Sin hacer o estimado en la plaza:** la torre románica de la iglesia (lado norte) y los escudos del ábside, por falta de fotos claras; las medidas de altura salen de proporciones en las fotos; el Arco del Cuerno se ve pero no se cruza; pretil y escultura de acero están situados a ojo.
 
 **Aproximado en esta fase:**
 - El Catastro da plantas, no metros (se supone 3,8 m en la baja y 3,05 m en las demás).
 - En las fichas, el número exacto de huecos por planta sale del ancho del muro, no de contarlos en la foto. Las tiendas son genéricas, sin rótulos.
 - Las fotos del Catastro son de años distintos: algún edificio puede haber cambiado de color o de local.
 - Fuera de El Collado y sus plazas, las fachadas siguen siendo inventadas, con los tonos del centro.
-- La Fuente de los Leones y Santa María la Mayor están muy simplificadas; se modelan en la fase 1.
 
 ### Fase 1 · Centro histórico
 - Monumentos propios: Santo Domingo, San Juan de Rabanera, Palacio de los Condes de Gómara, Santa María la Mayor, Palacio de la Audiencia y Plaza Mayor.
@@ -134,6 +146,7 @@ La fase 5 se dividirá al llegar a ella: tiene más de la mitad de los edificios
 | OpenStreetMap | Calles, plazas, río, árboles, comercios | En uso | ODbL, © colaboradores de OpenStreetMap |
 | IGN, MDT de 5 m | Relieve | En uso. Viene redondeado a metros y se suaviza | CC BY 4.0 scne.es, según los créditos de la web de Zaragoza (confirmar antes de publicar) |
 | Google Street View | Consulta visual de fachadas | Uso por aprobar, ver abajo | Condiciones de Google |
+| Wikimedia Commons | Referencia para los monumentos | En uso, solo como referencia: ninguna foto se copia al juego | Según cada foto |
 | Poly Haven | Texturas de piedra, ladrillo, enfoscado, teja y suelo | En uso | CC0 |
 | Fotos propias | Texturas, colores y detalle de monumentos | Propuesta | Del usuario |
 
@@ -187,6 +200,7 @@ Blender no puede dibujar el paseo en directo dentro del navegador. Da los modelo
 | Paso | Orden |
 |---|---|
 | Fotos de fachada (referencia) | `python herramientas/fotos.py` |
+| Fotos libres (referencia, con autor y licencia) | `python herramientas/fotos_libres.py 41.7634 -2.4640 75` |
 | Texturas | `python herramientas/texturas.py` |
 | Preparar Python | `pip install -r herramientas/requisitos.txt` (en Windows, con el entorno en una ruta corta) |
 | Bajar los datos | `python herramientas/descargar.py` |
@@ -213,6 +227,7 @@ Los recuadros que se convierten en cada fase están en `datos/tramos.json`.
 | 27/12/2026 | Plan aprobado y fase 0 abierta | Usuario |
 | 27/12/2026 | Título: «Soria: Vice City» | Usuario |
 | 27/12/2026 | Texturas cuidadas a partir de imágenes y luz más apagada | Usuario |
+| 27/12/2026 | Rehacer Ayuntamiento, Santa María la Mayor y torre de Doña Urraca con fotos | Usuario |
 | 27/12/2026 | Prescindir de Vite: `npm` está estropeado en el equipo y el proyecto no lo necesita | Claude, por revisar |
 | 27/12/2026 | Repositorio privado `soria-sandbox` | Claude, por revisar |
 
@@ -232,3 +247,4 @@ Los recuadros que se convierten en cada fase están en `datos/tramos.json`.
 - **27/12/2026** · Añadidas tres zonas al final. San Polo y San Saturio pasan de la fase 4 a la 6. Probadas las fotos de fachada del Catastro y contadas las de Wikimedia Commons.
 - **27/12/2026** · Fase 0 construida. OSM y Catastro casan con unos 2 cm de desfase en 872 edificios. La prueba automática recorre 415 m de El Collado en los dos sentidos, con 6,4 m de desnivel, sin atascos ni atravesar muros. 60 imágenes por segundo en el equipo del usuario, medidas en una ventana de 1.211 × 908.
 - **27/12/2026** · Primera revisión de la fase 0: rechazada por falta de parecido. Revisadas las fotos de 95 edificios, escritas 86 fichas, corregida la lectura de soportales y miradores, texturas y luz nuevas.
+- **27/12/2026** · Segunda revisión: Plaza Mayor documentada y modelada. Se puede subir al soportal del Ayuntamiento por la escalinata; prueba automática añadida.

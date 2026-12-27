@@ -3,6 +3,15 @@ export class Relieve {
   constructor(datos, { x0, y0, paso, nx, ny }) {
     Object.assign(this, { z: new Int16Array(datos), x0, y0, paso, nx, ny });
   }
+  // Suelo que se pisa: el terreno o, si lo hay, el andén y las escaleras que van encima.
+  piso(x, y) {
+    let h = this.altura(x, y);
+    for (const { o, u, s, d, z } of this.pisos ?? []) {
+      const px = x - o[0], py = y - o[1], a = px * u[0] + py * u[1], b = px * u[1] - py * u[0];
+      if (a >= s[0] && a <= s[1] && b >= d[0] && b <= d[1]) h = Math.max(h, z[0] + (z[1] - z[0]) * (b - d[0]) / (d[1] - d[0]));
+    }
+    return h;
+  }
   altura(x, y) {
     const c = Math.min(Math.max((x - this.x0) / this.paso, 0), this.nx - 1.001);
     const f = Math.min(Math.max((y - this.y0) / this.paso, 0), this.ny - 1.001);

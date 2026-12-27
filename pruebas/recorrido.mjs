@@ -8,6 +8,7 @@ import { Relieve } from '../web/js/relieve.js';
 const leer = r => JSON.parse(readFileSync(new URL('../' + r, import.meta.url), 'utf8'));
 const indice = leer('web/datos/indice.json'), bin = readFileSync(new URL('../web/datos/relieve.bin', import.meta.url));
 const relieve = new Relieve(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length), indice.relieve);
+relieve.pisos = indice.pisos;
 const sectores = indice.sectores.map(c => [c, leer(`web/datos/s${c}.json`)]);
 const muros = sectores.flatMap(([, s]) => s.edificios.flatMap(e => e.v.flatMap(v => v.k)));
 const { puntos } = leer('pruebas/ruta-collado.json');
@@ -54,6 +55,20 @@ for (const [nombre, ruta] of [['oeste a este', puntos], ['este a oeste', puntos.
     }
     t.diagnostic(`${andado.toFixed(0)} m en ${tiempo.toFixed(0)} s, desnivel ${(alto - bajo).toFixed(1)} m`);
   });
+
+test('se sube al soportal del Ayuntamiento por la escalinata y no por la barandilla', t => {
+  const { o, u, s } = indice.pisos[0], en = (a, b) => [o[0] + u[0] * a + u[1] * b, o[1] + u[1] * a - u[0] * b];
+  const andar = eje => {
+    const j = nuevo(...en(eje, 6)), z = j.z;
+    j.rumbo = Math.atan2(u[0], -u[1]); j.teclas.add('KeyW');
+    for (let k = 0; k < 300; k++) j.avanzar(1 / 60);
+    return j.z - z;
+  };
+  const sube = andar((s[0] + s[1]) / 2);
+  t.diagnostic(`sube ${sube.toFixed(2)} m`);
+  assert.ok(sube > .7, `por la escalinata solo sube ${sube}`);
+  assert.ok(andar(11.7) < .4, 'se cuela por la barandilla');
+});
 
 test('no se atraviesan muros corriendo a lo loco', () => {
   let semilla = 7;

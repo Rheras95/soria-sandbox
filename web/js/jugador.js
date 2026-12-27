@@ -5,7 +5,7 @@ export class Jugador {
     Object.assign(this, { relieve, paseo, celdas: new Map(), teclas: new Set(), vz: 0, rumbo: 0, cabeceo: 0 });
   }
   colocar(x, y, rumbo) {
-    Object.assign(this, { x, y, rumbo, cabeceo: 0, vz: 0, z: this.relieve.altura(x, y) });
+    Object.assign(this, { x, y, rumbo, cabeceo: 0, vz: 0, z: this.relieve.piso(x, y) });
   }
   // los muros se reparten en celdas para mirar solo los cercanos
   anadirMuros(clave, muros) {
@@ -53,7 +53,7 @@ export class Jugador {
       const [x0, y0, x1, y1] = this.paseo;
       this.x = Math.min(x1, Math.max(x0, this.x)); this.y = Math.min(y1, Math.max(y0, this.y));
     }
-    const suelo = this.relieve.altura(this.x, this.y), pisa = this.z <= suelo + .02;
+    const suelo = this.relieve.piso(this.x, this.y), pisa = this.z <= suelo + .02;
     if (pisa && this.vz <= 0) { this.vz = si('Space') ? 4.6 : 0; this.z = suelo; }
     if (this.vz || !pisa) { this.vz -= 12 * dt; this.z = Math.max(suelo, this.z + this.vz * dt); }
     // bajando una cuesta se sigue el suelo en vez de caer a saltitos

@@ -35,7 +35,7 @@ def igualar(im, chroma):
     return Image.fromarray((np.clip(a, 0, 1) ** (1 / 2.2) * 255).astype(np.uint8))
 
 
-# ---------- huecos: 8 x 4 casillas de 256 x 512 ----------
+# ---------- huecos: 8 x 5 casillas de 256 x 512 ----------
 CW, CH, K = 256, 512, 3
 MADERA, BLANCA, VERDE, GRIS = (84, 52, 34), (222, 219, 210), (62, 84, 66), (62, 64, 68)
 
@@ -181,12 +181,101 @@ def reloj():
     return q.lista()
 
 
+NARANJA = (178, 98, 56)
+
+
+def balconera(c, persiana=False):  # 1,50 x 2,60: puerta de dos hojas con cuarterones
+    q = Casilla(1.5, 2.6)
+    q.caja(.06, .06, 1.38, 2.54, c)
+    if persiana:
+        for i in range(46):
+            q.caja(.14, .14 + i * .053, 1.22, .053, tuple(int(v * (.98 - i % 2 * .2)) for v in c))
+        return q.lista()
+    for x in (.13, .78):
+        for j in range(4):
+            q.cristal(x, .14 + j * .6, .59, .55, .25, 1.1)
+    q.caja(.72, .06, .06, 2.54, tuple(int(v * .7) for v in c))
+    return q.lista()
+
+
+def ventanita(c):  # 0,95 x 1,70 con antepecho de hierro
+    q = Casilla(.95, 1.7)
+    q.caja(.05, .05, .85, 1.6, c)
+    for x in (.11, .5):
+        for j in range(3):
+            q.cristal(x, .12 + j * .5, .34, .45, .2)
+    for i in range(12):
+        q.caja(.07 + i * .07, .95, .018, .7, (30, 30, 32))
+    for y in (.95, 1.25, 1.6):
+        q.caja(.05, y, .85, .025, (30, 30, 32))
+    return q.lista()
+
+
+def linajes():  # escudo redondo: doce medallones alrededor del jinete
+    q = Casilla(1, 1); d, w, h = q.d, CW * K, CH * K
+    e = lambda x, y, r, a, c=(40, 28, 16): d.ellipse([(x - r) * w, (y - r) * h, (x + r) * w, (y + r) * h], fill=(*c, min(255, int(a * 1.35))))
+    e(.5, .5, .49, 110); e(.5, .5, .455, 0)
+    for i in range(12):
+        a = i * np.pi / 6; x, y = .5 + .335 * np.sin(a), .5 + .335 * np.cos(a)
+        e(x, y, .098, 150); e(x - .008, y - .008, .08, 25); e(x, y, .045, 105)
+    e(.5, .5, .2, 150); e(.495, .495, .18, 20)
+    d.ellipse([.38 * w, .46 * h, .6 * w, .58 * h], fill=(40, 28, 16, 130)); e(.5, .41, .045, 130)
+    for x in (.41, .46, .54, .58):
+        d.rectangle([x * w, .55 * h, (x + .02) * w, .65 * h], fill=(40, 28, 16, 130))
+    return q.lista()
+
+
+def portada():  # 2,30 x 3,90: hojas de cuarterones con medio punto
+    q = Casilla(2.3, 3.9); c = (110, 66, 38)
+    q.caja(0, 0, 2.3, 3.9, c)
+    for x0 in (.06, 1.18):
+        for i in range(3):
+            for j in range(8):
+                x, y, a, b = x0 + i * .355, .12 + j * .47, .31 if (i + j) % 2 else .2, .42 if (i + j) % 2 else .3
+                q.caja(x, y, a, b, tuple(int(v * .6) for v in c)); q.caja(x + .04, y + .04, a - .08, b - .08, tuple(int(v * 1.15) for v in c))
+    q.caja(1.13, 0, .04, 3.9, (40, 24, 14))
+    m = Image.new("L", (CW * K, CH * K), 0); d = ImageDraw.Draw(m); r = 1.15 / 3.9 * CH * K
+    d.ellipse([0, 0, CW * K, 2 * r], fill=255); d.rectangle([0, r, CW * K, CH * K], fill=255)
+    im = q.lista(); im.putalpha(m.resize((CW, CH), Image.LANCZOS))
+    return im
+
+
+def vidriera():  # ventana de iglesia, proporción 1:2
+    q = Casilla(1, 2)
+    for j in range(10):
+        for i in range(3):
+            g = 60 + (i * 31 + j * 47) % 38
+            q.caja(i / 3, j * .2, 1 / 3, .2, (g, g + 6, g + 10)); q.caja(i / 3, j * .2, .02, .2, (30, 30, 32)); q.caja(i / 3, j * .2, 1 / 3, .02, (30, 30, 32))
+    m = Image.new("L", (CW * K, CH * K), 0); d = ImageDraw.Draw(m)
+    d.ellipse([0, 0, CW * K, CH * K / 2], fill=255); d.rectangle([0, CH * K / 4, CW * K, CH * K], fill=255)
+    im = q.lista(); im.putalpha(m.resize((CW, CH), Image.LANCZOS))
+    return im
+
+
+def abanico(abierto=False):  # portón en arco: radios de madera o paso en sombra
+    q = Casilla(1, 1); d, w, h = q.d, CW * K, CH * K
+    q.caja(0, 0, 1, 1, (34, 28, 24) if abierto else (40, 50, 58))
+    if abierto:
+        q.caja(.12, .3, .5, .7, (58, 48, 38)); q.caja(.2, .42, .16, .58, (26, 18, 14))
+    else:
+        for i in range(9):
+            a = np.pi * i / 8
+            d.line([.5 * w, .5 * h, (.5 + .5 * np.cos(a)) * w, (.5 - .5 * np.sin(a)) * h], fill=(74, 48, 32, 255), width=22)
+        for x in range(8):
+            q.caja(x / 8, .5, .115, .5, (86, 56, 38)); q.caja(x / 8 + .115, .5, .01, .5, (40, 26, 18))
+        q.caja(0, .49, 1, .03, (60, 40, 28))
+    m = Image.new("L", (w, h), 0); dm = ImageDraw.Draw(m); dm.ellipse([0, 0, w, h], fill=255); dm.rectangle([0, h // 2, w, h], fill=255)
+    im = q.lista(); im.putalpha(m.resize((CW, CH), Image.LANCZOS))
+    return im
+
+
 def atlas():
     c = [puerta(MADERA), puerta(BLANCA, visillo=.7), puerta(MADERA, persiana=.62), puerta(VERDE), puerta(GRIS), puerta(MADERA, contra=True), puerta(BLANCA, persiana=.4), puerta(MADERA, visillo=.6),
          ventana(MADERA), ventana(BLANCA, visillo=.6), ventana(MADERA, persiana=.55), ventana(VERDE), ventana(GRIS), ventana(BLANCA, persiana=.8), con_arco(puerta(MADERA)), con_arco(ventana(MADERA)),
          mirador(0), mirador(.75), mirador(.4), cortina(), reja(), reloj(), con_arco(portal(MADERA)), con_arco(tienda(MADERA, "arco"), .08),
-         tienda((66, 48, 38), "madera"), tienda((44, 46, 50), "gris"), tienda((52, 70, 62), "verdes"), tienda((96, 92, 86), "cierre"), portal(MADERA), portal((48, 44, 42), True), tienda((122, 92, 62), "clara"), tienda((92, 40, 36), "rojiza")]
-    im = Image.new("RGBA", (CW * 8, CH * 4))
+         tienda((66, 48, 38), "madera"), tienda((44, 46, 50), "gris"), tienda((52, 70, 62), "verdes"), tienda((96, 92, 86), "cierre"), portal(MADERA), portal((48, 44, 42), True), tienda((122, 92, 62), "clara"), tienda((92, 40, 36), "rojiza"),
+         balconera(NARANJA), ventanita(NARANJA), linajes(), portada(), vidriera(), balconera(NARANJA, True), abanico(), abanico(True)]
+    im = Image.new("RGBA", (CW * 8, CH * 5))
     for i, q in enumerate(c):
         im.paste(q, (i % 8 * CW, i // 8 * CH))
     return im

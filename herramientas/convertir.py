@@ -137,7 +137,11 @@ def volumenes(cuerpos):
     calle = unary_union([p.exterior for p in partes(calle)])
     vol = []
     for rc, ps in por_rc.items():
-        f, maxn = FICHAS.get(rc[:7], {}), max(n for n, _ in ps)
+        f = FICHAS.get(rc[:7], {})
+        ps = [(min(n, f.get("tope", 99)) + (f.get("suma", 0) if n > 1 else 0), p) for n, p in ps]
+        if "iguala" in f:
+            ps = [(f["tope"] if n > 1 else n, p) for n, p in ps]
+        maxn = max(n for n, _ in ps)
         todo = unary_union([p.buffer(0.02, join_style=2) for _, p in ps])
         abierto = todo.buffer(-1.45, join_style=2).buffer(1.46, join_style=2)
         dientes = Polygon()
@@ -161,6 +165,9 @@ def volumenes(cuerpos):
                 frente = []
                 for x, y, ux, uy, l in lados(p):
                     mx, my = x + ux * l / 2, y + uy * l / 2
+                    a = f.get("lado")
+                    if a and uy * a[0] - ux * a[1] < 0.8 or my - OY < f.get("ymin", -999):
+                        continue
                     if l > 0.8 and calle.distance(Point(mx, my)) < 0.4 + 1.2 * (p.distance(dientes) < 0.1) and mira_ruta(mx, my, uy, -ux, f.get("al", 14)) and not any(q.contains(Point(mx + uy * 0.3, my - ux * 0.3)) for q in otros):
                         frente.append(LineString([(x, y), (x + ux * l, y + uy * l)]))
                 linea = unary_union(frente) if frente else None
@@ -180,6 +187,10 @@ def volumenes(cuerpos):
 def tejado(v, tapado):
     """Triángulos del tejado. Las franjas pegadas a un cuerpo más alto llevan un solo faldón."""
     p, z = v["p"], v["zt"]
+    if "techo" in v:
+        for q in partes(v["techo"]):
+            yield from tejado({**{k: v[k] for k in ("zt", "vuelo", "de", "n")}, "p": q}, None)
+        return
     if v["vuelo"] or p.area < 12 or v["de"] + v["n"] < 2:
         yield p, lambda a: z
         return
@@ -201,19 +212,53 @@ def tejado(v, tapado):
     yield p, lambda a: z
 
 
-def edificios(fichas, cuerpos, suelo):
+def escalinatas(x, y, ux, uy, largo, cota, f, suelo, pisos):
+    """Andén elevado con sus escaleras: por dónde se sube (pisos) y qué para (barandillas y pretiles)."""
+    en = lambda s, d: (x + ux * s + uy * d, y + uy * s - ux * d)
+    muro = lambda *p: [round(c, 2) for q in p for c in q]
+    fondo, sale = 3.6, 2.5
+    base = dict(o=[round(x, 2), round(y, 2)], u=[round(ux, 5), round(uy, 5)])
+    pisos.append({**base, "s": [0, round(largo, 2)], "d": [-fondo, 0.12], "z": [round(cota, 2)] * 2})
+    choque, previo = [muro(en(0, 0), en(0, -fondo)), muro(en(largo, 0), en(largo, -fondo))], 0
+    for a, b in f["escaleras"]:
+        abajo = min(suelo(*(c + o for c, o in zip(en(s, sale), (OX, OY)))) for s in (a, (a + b) / 2, b)) - OZ
+        pisos.append({**base, "s": [a, b], "d": [0, sale], "z": [round(cota, 2), round(abajo, 2)]})
+        choque += [muro(en(previo, 0.1), en(a, 0.1)), muro(en(a, 0), en(a, sale)), muro(en(b, 0), en(b, sale))]
+        previo = b
+    return choque + [muro(en(previo, 0.1), en(largo, 0.1))]
+
+
+def edificios(fichas, cuerpos, suelo, pisos):
     refs = {}
     for (rc, n), g in cuerpos.items():
         refs.setdefault(rc, []).extend(suelo(x, y) for p in partes(g) for x, y in p.exterior.coords)
+    for (rc, n), g in cuerpos.items():  # una torre se apoya en su sitio, no en la media de la finca
+        if "suma" in FICHAS.get(rc[:7], {}) and n == max(m for r, m in cuerpos if r == rc):
+            refs[rc] = [suelo(x, y) for p in partes(g) for x, y in p.exterior.coords]
     refs = {rc: (min(v), sum(v) / len(v)) for rc, v in refs.items()}
     vol = volumenes(cuerpos)
-    alto = lambda k: BAJO + (k - 1) * PLANTA if k else 0  # cota del forjado k
+    alto = lambda k, f: f.get("hb", BAJO) + (k - 1) * f.get("hp", PLANTA) if k else 0  # cota del forjado k
+    for v in vol:  # los monumentos se levantan sobre la plaza, no sobre la media del solar
+        f = FICHAS.get(v["rc"][:7], {})
+        if "alza" in f and v.get("frente"):
+            l = max(v["frente"], key=lambda l: l.length)
+            (x1, y1), (x2, y2) = l.coords[0], l.coords[-1]
+            nx, ny = (y2 - y1) / l.length, (x1 - x2) / l.length
+            cota = max(suelo(x1 + (x2 - x1) * k / 20 + nx, y1 + (y2 - y1) * k / 20 + ny) for k in range(21)) + f["alza"]
+            refs[v["rc"]] = (refs[v["rc"]][0], cota)
     for v in vol:
         v["zmin"], v["z"] = refs[v["rc"]]
         f = FICHAS.get(v["rc"][:7], {})
         v["nave"] = "nave" in f and v["n"] == 1 and v["p"].area > 300
-        v["zt"] = v["z"] + (f["nave"] if v["nave"] else alto(v["de"] + v["n"]))
-        v["zb"] = v["z"] + alto(v["de"]) if v["de"] else v["zmin"] - 1.5
+        v["zt"] = v["z"] + (f["nave"] if v["nave"] else alto(v["de"] + v["n"], f))
+        v["zb"] = v["z"] + alto(v["de"], f) if v["de"] else v["zmin"] - 1.5
+    # en un monumento, el soportal y el cuerpo de detrás comparten tejado
+    for rc in {v["rc"] for v in vol if "alza" in FICHAS.get(v["rc"][:7], {})}:
+        cima = max(v["zt"] for v in vol if v["rc"] == rc)
+        juntos = [v for v in vol if v["rc"] == rc and v["zt"] > cima - 0.1 and not v["vuelo"]]
+        for v in juntos:
+            v["techo"] = Polygon()
+        juntos[0]["techo"] = unary_union([v["p"].buffer(0.05, join_style=2) for v in juntos])
     geos = [v["p"] for v in vol]
     arbol = STRtree(geos)
     manzanas = unary_union([g.buffer(0.15, join_style=2) for g in geos])
@@ -292,12 +337,15 @@ def edificios(fichas, cuerpos, suelo):
                         d["s"].append([round(k, 2) for k in (x1 - OX, y1 - OY, x2 - OX, y2 - OY)])
             for x1, y1, x2, y2 in d["s"]:  # los pilares también paran
                 largo = math.dist((x1, y1), (x2, y2))
-                k = max(1, round(largo / 3.3))
+                f = FICHAS[rc[:7]]
+                k, (m0, m1), a2 = f.get("arcos") or max(1, round(largo / 3.3)), f.get("margen", (0, 0)), f.get("pilar", .28)
                 ux, uy = (x2 - x1) / largo, (y2 - y1) / largo
                 for h in range(k + 1):
-                    a = min(max(largo * h / k, 0.28), largo - 0.28)
-                    q = [(x1 + ux * (a + i) + uy * j, y1 + uy * (a + i) - ux * j) for i, j in ((-.28, 0), (.28, 0), (.28, -.55), (-.28, -.55), (-.28, 0))]
+                    a = min(max(m0 + (largo - m0 - m1) * h / k, 0.28), largo - 0.28)
+                    q = [(x1 + ux * (a + i) + uy * j, y1 + uy * (a + i) - ux * j) for i, j in ((-a2, 0), (a2, 0), (a2, -.55), (-a2, -.55), (-a2, 0))]
                     choque += [[round(c, 2) for c in (*q0, *q1)] for q0, q1 in zip(q, q[1:])]
+                if "escaleras" in f and largo > 20:
+                    choque += escalinatas(x1, y1, ux, uy, largo, v["z"] - OZ, f, suelo, pisos)
         e["v"].append(d)
     for rc, e in salida.items():
         if rc[:7] in FICHAS:
@@ -340,7 +388,7 @@ def suelo_osm(caja):
 
 def convertir(tramo):
     caja, suelo = tramo["caja"], Relieve()
-    sectores = {}
+    sectores, pisos = {}, []
 
     def sector(x, y):
         c = f"{math.floor((x - OX) / LADO)}_{math.floor((y - OY) / LADO)}"
@@ -350,7 +398,7 @@ def convertir(tramo):
         for j in range(math.floor((caja[1] - OY) / LADO), math.ceil((caja[3] - OY) / LADO)):
             sector(OX + i * LADO + 1, OY + j * LADO + 1)
     fichas, cuerpos = leer_catastro(caja)
-    for (x, y), e in edificios(fichas, cuerpos, suelo):
+    for (x, y), e in edificios(fichas, cuerpos, suelo, pisos):
         sector(x, y)["edificios"].append(e)
     capas, arboles, calles = suelo_osm(caja)
     ocupado = unary_union(list(cuerpos.values()))
@@ -378,7 +426,7 @@ def convertir(tramo):
     p = tramo["paseo"]
     indice = {"tramo": tramo["nombre"], "lado": LADO, "bajo": BAJO, "planta": PLANTA, "sectores": sorted(sectores),
               "relieve": {"x0": x0 - OX, "y0": y0 - OY, "paso": paso, "nx": nx, "ny": ny},
-              "calles": calles, "muebles": tramo.get("muebles", []),
+              "calles": calles, "muebles": tramo.get("muebles", []), "pisos": pisos,
               "paseo": [p[0] - OX, p[1] - OY, p[2] - OX, p[3] - OY]}
     (SALIDA / "indice.json").write_text(json.dumps(indice, ensure_ascii=False, separators=(",", ":")), encoding="utf8", newline="\n")
     ne = len({e["rc"] for s in sectores.values() for e in s["edificios"]})
