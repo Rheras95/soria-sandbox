@@ -1,0 +1,5 @@
+datos/crudo/
+node_modules/
+dist/
+__pycache__/
+.env*

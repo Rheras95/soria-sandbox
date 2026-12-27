@@ -1,0 +1,6 @@
+[out:json][timeout:170][bbox:41.7520,-2.4850,41.7755,-2.4430];
+(way["building"];relation["building"];way["building:part"];way["highway"];relation["highway"]["type"="multipolygon"];
+way["natural"];relation["natural"];node["natural"="tree"];way["landuse"];relation["landuse"];way["leisure"];relation["leisure"];
+way["waterway"];relation["waterway"="riverbank"];way["historic"];relation["historic"];node["historic"];way["barrier"];node["amenity"];node["shop"];node["tourism"];
+way["man_made"="bridge"];way["amenity"];way["place"];node["place"];way["railway"];node["highway"~"street_lamp|crossing|bus_stop"];);
+out body geom;
