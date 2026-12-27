@@ -18,12 +18,48 @@ dt { font-weight: 600; }
 dd { margin: 0; opacity: .85; }
 footer { max-width: 70ch; font-size: 13px; opacity: .85; }
 a { color: inherit; }
-#calle { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); padding: 8px 20px; border: 2px solid #f6efe2; outline: 3px solid #23406b; border-radius: 3px; background: #23406b; color: #fff; font: 600 18px/1.3 Georgia, serif; text-align: center; pointer-events: none; }
-#ayuda { position: fixed; left: 20px; bottom: 28px; padding: 9px 14px; border-radius: 4px; background: rgb(42 29 24 / .82); pointer-events: none; }
-#ayuda b { margin: 0 6px 0 10px; padding: 2px 8px; border-radius: 3px; background: var(--papel); color: var(--tinta); }
+.fila { display: flex; flex-wrap: wrap; gap: 10px; }
+button.suave { background: rgb(246 239 226 / .14); }
+button.suave:hover:enabled { background: rgb(246 239 226 / .26); }
+#juego { position: fixed; inset: 0; pointer-events: none; --sombra: rgb(20 14 12 / .78); }
+#marcador { position: absolute; right: 24px; top: 20px; display: grid; justify-items: end; text-shadow: 0 2px 6px rgb(0 0 0 / .7); }
+#dinero { font: 700 34px/1 Georgia, serif; font-variant-numeric: tabular-nums; color: #ffd9a0; }
+#cuenta { margin-top: 6px; font-weight: 600; font-size: 15px; }
+#encargo { position: absolute; left: 24px; top: 20px; max-width: min(360px, 40vw); padding: 12px 18px; border-radius: 4px; background: var(--sombra); }
+#encargo b { display: block; font: 700 19px/1.25 Georgia, serif; color: #ffc48a; }
+#encargo p { margin: 2px 0 0; }
+#encargo small { opacity: .8; font-size: 14px; font-variant-numeric: tabular-nums; }
+#encargo strong { display: block; margin-top: 4px; font: 700 30px/1.1 Georgia, serif; font-variant-numeric: tabular-nums; }
+#encargo strong.poco { color: #ff8a75; }
+#rincon { position: absolute; right: 24px; bottom: 24px; width: 190px; display: grid; gap: 10px; justify-items: center; }
+#mini { width: 190px; height: 190px; border-radius: 50%; box-shadow: 0 0 0 4px var(--papel), 0 0 0 6px #23406b; }
+#calle { padding: 5px 14px; border: 2px solid #f6efe2; outline: 2px solid #23406b; border-radius: 3px; background: #23406b; color: #fff; font: 600 15px/1.25 Georgia, serif; text-align: center; }
+#ayuda { position: absolute; left: 24px; bottom: 24px; padding: 9px 14px; border-radius: 4px; background: var(--sombra); }
+#ayuda b, #charla small b { margin: 0 6px 0 12px; padding: 2px 8px; border-radius: 3px; background: var(--papel); color: var(--tinta); }
 #ayuda b:first-child { margin-left: 0; }
 #ayuda span { margin-left: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
-@media (max-width: 900px) { #ayuda { bottom: 86px; } }
+#aviso { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); width: min(90vw, 760px); text-align: center; font: 700 clamp(24px, 4.2vw, 48px)/1.1 Georgia, serif; text-wrap: balance; text-shadow: 0 3px 14px rgb(0 0 0 / .75); opacity: 0; transition: opacity .3s; }
+#aviso.si { opacity: 1; }
+#aviso small { display: block; margin-top: 8px; font: 600 18px/1.35 "Segoe UI", system-ui, sans-serif; }
+#aviso.corto { font: 600 20px/1.35 "Segoe UI", system-ui, sans-serif; }
+#aviso.bien { color: #ffd9a0; } #aviso.mal { color: #ffa795; }
+#charla { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); width: min(620px, 52vw); padding: 14px 20px; border-radius: 4px; background: rgb(20 14 12 / .88); font-size: 18px; }
+#charla b { color: #ffc48a; } #charla p { margin: 0; } #charla small { display: block; margin-top: 6px; text-align: right; opacity: .85; font-size: 14px; }
+#charla small b { color: var(--tinta); }
+#postal { position: absolute; left: 50%; top: 46%; margin: 0; padding: 12px 12px 8px; background: #fbf7ee; color: #3b2a22; transform: translate(-50%, -50%) rotate(-3deg); box-shadow: 0 12px 40px rgb(0 0 0 / .5); text-align: center; font: italic 700 22px/1.3 Georgia, serif; animation: revela .35s ease-out; }
+#postal canvas { display: block; width: min(420px, 52vw); height: auto; margin-bottom: 6px; }
+@keyframes revela { from { opacity: 0; transform: translate(-50%, -42%) rotate(2deg) scale(.9); } }
+@media (prefers-reduced-motion: reduce) { #postal { animation: none; } #aviso { transition: none; } }
+#plano { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) 340px; background: #101b30; }
+#p-lienzo { width: 100%; height: 100%; display: block; min-height: 0; }
+#p-lado { color-scheme: dark; padding: 20px 24px; overflow: auto; background: var(--tinta); }
+#p-lado header { display: flex; justify-content: space-between; align-items: center; }
+#p-lado h2 { margin: 0; font: 700 32px/1 Georgia, serif; } #p-lado h3 { margin: 22px 0 8px; font: 700 18px/1.2 Georgia, serif; color: #ffc48a; }
+#p-lado button { padding: 9px 14px; font-size: 15px; } #p-nota { margin: 10px 0 0; } #p-nota:empty { display: none; }
+#p-lado ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+#p-lugares button { width: 100%; text-align: left; line-height: 1.25; background: rgb(246 239 226 / .1); } #p-lugares button:hover:enabled { background: rgb(246 239 226 / .22); }
+#plano .fila button { background: rgb(246 239 226 / .1); } #plano .fila button[aria-pressed=true] { background: var(--teja); }
+#p-encargos li { display: flex; justify-content: space-between; gap: 12px; } #p-encargos .aun { opacity: .6; }
 .con-dedos, .tactil .con-teclas { display: none; }
 .tactil .con-dedos { display: grid; }
 .tactil { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -31,10 +67,18 @@ a { color: inherit; }
 #mandos button { position: absolute; width: 76px; height: 76px; padding: 0; border-radius: 50%; border: 2px solid rgb(246 239 226 / .55); background: rgb(42 29 24 / .55); font-size: 15px; pointer-events: auto; touch-action: none; }
 #mandos button:active { background: var(--teja); }
 #mandos #b-moto { right: 24px; bottom: 112px; } #mandos #b-salto { right: 24px; bottom: 24px; } #mandos #b-correr { right: 112px; bottom: 24px; }
-#mandos #b-pausa { right: 16px; top: 16px; width: 48px; height: 48px; }
+#mandos #b-accion { right: 112px; bottom: 112px; width: 88px; height: 88px; background: var(--teja); border-color: var(--papel); }
+#mandos #b-pausa, #mandos #b-plano { right: 14px; top: 14px; width: 48px; height: 48px; } #mandos #b-plano { right: 72px; width: 72px; border-radius: 24px; }
 #palanca { position: absolute; left: 92px; bottom: -8px; width: 104px; height: 104px; margin: -52px; margin-bottom: 40px; border: 2px solid rgb(246 239 226 / .45); border-radius: 50%; background: rgb(42 29 24 / .3); opacity: .7; }
 #palanca.usada { opacity: 1; margin-bottom: 0; }
 #palanca i { position: absolute; left: 27px; top: 27px; width: 46px; height: 46px; border-radius: 50%; background: rgb(246 239 226 / .75); }
-.tactil #calle { top: 16px; bottom: auto; font-size: 15px; padding: 5px 14px; }
-.tactil #ayuda { left: 50%; bottom: 20px; transform: translateX(-50%); font-weight: 700; font-size: 20px; }
-@media (max-height: 520px) { #portada { padding: 20px 32px; gap: 12px; } h1 { font-size: 56px; } #estado { margin: 6px 0; } dl { margin-top: 14px; } }
+.tactil #rincon { left: 14px; right: auto; top: 14px; bottom: auto; width: 116px; } .tactil #mini { width: 116px; height: 116px; box-shadow: 0 0 0 3px var(--papel); }
+.tactil #calle { font-size: 12px; padding: 3px 8px; }
+.tactil #encargo { left: 146px; top: 12px; padding: 8px 12px; font-size: 14px; line-height: 1.35; max-width: 34vw; } .tactil #encargo b { font-size: 15px; } .tactil #encargo strong { font-size: 22px; } .tactil #encargo small { font-size: 12px; }
+.tactil #marcador { top: 16px; right: 160px; } .tactil #dinero { font-size: 22px; } .tactil #cuenta { font-size: 12px; margin-top: 3px; }
+.tactil #ayuda { left: 50%; bottom: 14px; transform: translateX(-50%); font-weight: 700; font-size: 20px; }
+.tactil #charla { bottom: 14px; width: min(430px, 46vw); padding: 10px 14px; font-size: 15px; } .tactil #charla small { display: none; }
+@media (orientation: portrait) { .tactil #encargo { max-width: none; right: 14px; top: 74px; } .tactil #marcador { right: 152px; } .tactil #charla { bottom: 230px; width: 90vw; } #plano { grid-template: 40vh minmax(0, 1fr) / 1fr; } }
+@media (max-width: 860px) { #plano { grid-template-columns: minmax(0, 1fr) 270px; } #p-lado { padding: 14px 16px; } }
+@media (max-width: 860px) and (orientation: portrait) { #plano { grid-template-columns: 1fr; } }
+@media (max-height: 520px) { #portada { padding: 20px 32px; gap: 12px; } h1 { font-size: 56px; } #estado { margin: 6px 0; } dl { margin-top: 14px; } button { padding: 12px 22px; } }

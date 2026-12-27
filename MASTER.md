@@ -7,12 +7,12 @@ Referencia única del proyecto: qué se hace, cómo, en qué punto está y por q
 | | |
 |---|---|
 | Fase abierta | Fase 0 · Cimientos: construida, **pendiente de que el usuario la dé por buena** |
-| Construido | Paseo por El Collado y alrededores: 518 edificios del Catastro, relieve, choques y carga por sectores. Fachadas de la calle según foto. Plaza Mayor modelada aparte. Nueve renders en `renders/fase-0/` |
+| Construido | **Videojuego** sobre El Collado y la Plaza Mayor: seis encargos, doce escudos, moto, coche, peatones, plano, radio y hora del día. Debajo, el paseo por El Collado y alrededores: 518 edificios del Catastro, relieve, choques y carga por sectores. Fachadas de la calle según foto. Plaza Mayor modelada aparte. Nueve renders en `renders/fase-0/` |
 | Repositorio | https://github.com/Rheras95/soria-sandbox (privado) |
 
 ## 2. Qué es
 
-Un paseo por Soria en primera persona, en el navegador, con la ciudad real. Se llama «Soria: Vice City»; el repositorio conserva el nombre `soria-sandbox`. Inspirado en [Ciudad del Cierzo](https://davidmartcresp.github.io/zaragoza-sandbox/) (Zaragoza), sin copiar su código, modelos, textos ni identidad: no publica una licencia abierta.
+Un videojuego de mundo abierto por Soria, en primera persona y en el navegador, con la ciudad real. Se llama «Soria: Vice City»; el repositorio conserva el nombre `soria-sandbox`. Inspirado en [Ciudad del Cierzo](https://davidmartcresp.github.io/zaragoza-sandbox/) (Zaragoza), sin copiar su código, modelos, textos ni identidad: no publica una licencia abierta.
 
 ## 3. Normas de trabajo
 
@@ -76,6 +76,22 @@ La fase 5 se dividirá al llegar a ella: tiene más de la mitad de los edificios
 - **Arco del Cuerno:** es un paso real bajo la Casa del Común y ahora se cruza (`paso` en su ficha).
 - **La Tarta** (plaza de San Blas y el Rosel): monumento a los Doce Linajes, con sus doce losas y la farola. También la estatua de Gerardo Diego y el Casino en rojo.
 - **Moverse:** correr siempre (C) y moto (F), con cámara detrás. En móvil, palanca, arrastrar para mirar y botones.
+
+**Videojuego (27/12/2026), pedido por el usuario.** Se adelantan a la fase 0 el minimapa, el plano y los peatones (eran de la fase 1), el primer coche (fase 2) y el sonido (fase 9). No se ha abierto ninguna zona nueva.
+
+| Encargo | Quién | Qué hay que hacer | Premio |
+|---|---|---|---|
+| Recién llegado | Remedios, la Tarta | Fuente de los Leones, Arco del Cuerno y presentarse a Blas | 40 € |
+| Torreznos calientes | Blas, Plaza Mayor | Cuatro repartos en 2:30 | 120 € |
+| Postales de Soria | Elvira, El Collado | Cuatro fotos encuadradas | 100 € |
+| El carterista del Collado | Cabo Frías, plaza de Ramón Benito Aceña | Alcanzarlo a pie en 1:50 | 150 € |
+| Vuelta al Collado | Tino, plaza de San Esteban | Carrera con aros; oro en 72 s, plata en 92 s | 110 € y 50 € por el oro |
+| La receta | Remedios, de noche | Huir de tres forasteros hasta el Ayuntamiento | 300 € |
+
+- **Libre:** doce escudos escondidos (10 € cada uno, 200 € el último), coche por 250 €, viaje rápido, hora del día y dos emisoras. Atropellar cuesta 10 €.
+- **Inventado:** personajes, historias, precios, emisoras y música. El sonido se calcula en el navegador, sin grabaciones.
+- **Dónde está:** reglas en `misiones.js`; gente en `gente.js`; calles por las que se anda en `red.js` y `datos/plano.json`; plano en `mapa.js`; señales en `marcas.js`; cielo y noche en `ambiente.js`; sonido en `sonido.js`; coche en `coche.js`.
+- **Sin hacer:** tráfico, interiores y conductor visible en el coche. Peatones y personajes no proyectan sombra real, solo una mancha.
 
 **Sin hacer o estimado en la plaza:** la torre románica de la iglesia (lado norte) y los escudos del ábside, por falta de fotos claras; las medidas de altura salen de proporciones en las fotos; pretil y escultura de acero están situados a ojo.
 
@@ -212,8 +228,9 @@ Blender no puede dibujar el paseo en directo dentro del navegador. Da los modelo
 | Preparar Python | `pip install -r herramientas/requisitos.txt` (en Windows, con el entorno en una ruta corta) |
 | Bajar los datos | `python herramientas/descargar.py` |
 | Convertirlos | `python herramientas/convertir.py collado` |
+| Plano y red de calles, después de convertir | `python herramientas/plano.py` |
 | Ver el paseo | `python -m http.server 5173 --directory web` y abrir http://localhost:5173 |
-| Probar | `node --test pruebas/recorrido.mjs pruebas/huecos.mjs` |
+| Probar | `node --test pruebas/recorrido.mjs pruebas/huecos.mjs pruebas/juego.mjs` |
 | Versión para publicar | `python herramientas/empaquetar.py` (deja `dist/`) |
 | Probar los mandos táctiles en el ordenador | http://localhost:5173/?tactil |
 | Renders | `node herramientas/exportar.mjs` y después `blender -b -P herramientas/render.py -- renders/fase-0 40` |
@@ -239,6 +256,8 @@ Los recuadros que se convierten en cada fase están en `datos/tramos.json`.
 | 27/12/2026 | Rehacer Ayuntamiento, Santa María la Mayor y torre de Doña Urraca con fotos | Usuario |
 | 27/12/2026 | Corregir huecos y plazas inventadas; añadir el arco, la Tarta, correr y moto | Usuario |
 | 27/12/2026 | Enlace para el móvil: https://claude.ai/artifact/CXqFdTFxZE9eXtv7nohJ2o (privado, solo su cuenta) | Usuario |
+| 27/12/2026 | Convertirlo en videojuego, como el de Zaragoza | Usuario |
+| 27/12/2026 | Historia, personajes, precios y tiempos de los encargos | Claude, por revisar |
 | 27/12/2026 | Prescindir de Vite: `npm` está estropeado en el equipo y el proyecto no lo necesita | Claude, por revisar |
 | 27/12/2026 | Repositorio privado `soria-sandbox` | Claude, por revisar |
 
@@ -249,6 +268,7 @@ Los recuadros que se convierten en cada fase están en `datos/tramos.json`.
 - [x] El uso de Street View solo como consulta visual.
 - [x] Abrir la fase 0.
 - [ ] Cierre de la fase 0 y su push.
+- [ ] Historia, personajes y dificultad del juego.
 - [ ] Trazado de las tapias: siguen la distancia a la calle, no la linde real.
 - [ ] «Vice City» es marca de Take-Two (Rockstar). Para uso privado no bloquea; decidir antes de publicar en la fase 9 
 - [ ] Repositorio público o privado (no bloquea hasta la fase 9).
@@ -261,3 +281,4 @@ Los recuadros que se convierten en cada fase están en `datos/tramos.json`.
 - **27/12/2026** · Primera revisión de la fase 0: rechazada por falta de parecido. Revisadas las fotos de 95 edificios, escritas 86 fichas, corregida la lectura de soportales y miradores, texturas y luz nuevas.
 - **27/12/2026** · Segunda revisión: Plaza Mayor documentada y modelada. Se puede subir al soportal del Ayuntamiento por la escalinata; prueba automática añadida.
 - **27/12/2026** · Tercera revisión: huecos, fincas, Arco del Cuerno, la Tarta, moto, mandos táctiles y primera versión para el móvil.
+- **27/12/2026** · El paseo pasa a ser videojuego. Un jugador automático cumple los seis encargos en `pruebas/juego.mjs` con los muros de verdad.

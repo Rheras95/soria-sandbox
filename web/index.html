@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Soria: Vice City</title>
-<meta name="claude:search" content="Paseo en tres dimensiones y en primera persona por el centro de Soria: El Collado, la plaza de San Blas y la Plaza Mayor. Se anda, se corre o se va en moto, con teclado o con mandos táctiles. Mundo abierto, juego de exploración, ciudad de pocos polígonos, tarde nublada.">
-<meta name="description" content="Un paseo por Soria en primera persona, en el navegador.">
+<meta name="claude:search" content="Videojuego de mundo abierto en el centro de Soria, en primera persona: seis encargos, carreras, persecuciones, doce escudos escondidos, moto y coche, peatones, minimapa, radio y hora del día. El Collado, la plaza de San Blas y la Plaza Mayor. Teclado o mandos táctiles.">
+<meta name="description" content="Un videojuego de mundo abierto en el centro de Soria, en el navegador.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="estilo.css">
 <script type="importmap">{"imports": {"three": "./lib/three.module.js"}}</script>
@@ -14,41 +14,63 @@
 <body>
 <canvas id="vista" aria-label="Paseo en tres dimensiones"></canvas>
 <div id="mira" hidden></div>
-<div id="calle" role="status" hidden></div>
-<div id="ayuda" hidden></div>
+<div id="juego" hidden>
+  <div id="marcador"><span id="dinero">0 €</span><span id="cuenta">Escudos 0/12</span></div>
+  <div id="encargo"><b id="e-nombre"></b><p id="e-texto"></p><strong id="e-tiempo" hidden></strong><small id="e-lejos"></small></div>
+  <div id="rincon"><canvas id="mini" width="380" height="380" aria-label="Minimapa"></canvas><div id="calle" role="status" hidden></div></div>
+  <div id="ayuda"></div>
+  <div id="aviso" role="status"></div>
+  <figure id="postal" hidden><canvas width="480" height="300"></canvas><figcaption>Soria</figcaption></figure>
+  <div id="charla" role="status" hidden><b></b><p></p><small></small></div>
+</div>
 <div id="mandos" hidden>
   <div id="palanca"><i></i></div>
   <button id="b-pausa" data-tecla="Escape" aria-label="Pausa">II</button>
+  <button id="b-plano" data-tecla="KeyM">Plano</button>
+  <button id="b-accion" data-tecla="KeyE" hidden>Hablar</button>
   <button id="b-correr" data-tecla="KeyC">Correr</button>
   <button id="b-moto" data-tecla="KeyF">Moto</button>
   <button id="b-salto" data-tecla="Space">Saltar</button>
 </div>
+<section id="plano" role="dialog" aria-label="Plano" hidden>
+  <canvas id="p-lienzo"></canvas>
+  <div id="p-lado">
+    <header><h2>Plano</h2><button id="p-cerrar">Cerrar</button></header>
+    <p id="p-nota"></p>
+    <h3>Ir a</h3><ul id="p-lugares"></ul>
+    <h3>Garaje</h3><div id="p-garaje" class="fila"></div>
+    <h3>Hora</h3><div id="p-horas" class="fila"></div>
+    <h3>Encargos</h3><ul id="p-encargos"></ul>
+  </div>
+</section>
 <main id="portada">
   <div>
     <h1>Soria: <span>Vice City</span></h1>
     <p id="estado" role="status">Cargando El Collado…</p>
-    <button id="entrar" disabled>Empezar</button>
+    <div class="fila"><button id="entrar" disabled>Empezar</button><button id="sonido" class="suave">Sonido: sí</button><button id="abandonar" class="suave" hidden>Dejar el encargo</button><button id="borrar" class="suave" hidden>Partida nueva</button></div>
     <dl class="con-teclas">
-      <div><dt>W A S D o flechas</dt><dd>andar</dd></div>
+      <div><dt>W A S D</dt><dd>andar o conducir</dd></div>
       <div><dt>Ratón</dt><dd>mirar</dd></div>
-      <div><dt>Mayús</dt><dd>correr</dd></div>
-      <div><dt>C</dt><dd>correr siempre, sí o no</dd></div>
-      <div><dt>F</dt><dd>sacar la moto, subir y bajar</dd></div>
-      <div><dt>Espacio</dt><dd>saltar; en moto, frenar</dd></div>
-      <div><dt>R</dt><dd>volver al inicio</dd></div>
+      <div><dt>E</dt><dd>hablar, seguir, hacer la foto</dd></div>
+      <div><dt>F</dt><dd>sacar el vehículo, subir y bajar</dd></div>
+      <div><dt>M</dt><dd>plano, viajes, garaje y hora</dd></div>
+      <div><dt>Mayús o C</dt><dd>correr</dd></div>
+      <div><dt>T</dt><dd>cambiar de emisora</dd></div>
+      <div><dt>Espacio</dt><dd>saltar o frenar</dd></div>
+      <div><dt>R</dt><dd>salir de un atasco</dd></div>
       <div><dt>Esc</dt><dd>pausa</dd></div>
     </dl>
     <dl class="con-dedos">
       <div><dt>Izquierda</dt><dd>palanca para andar o conducir</dd></div>
       <div><dt>Derecha</dt><dd>arrastra para mirar</dd></div>
-      <div><dt>Botones</dt><dd>correr, moto y saltar</dd></div>
+      <div><dt>Botones</dt><dd>hablar, correr, vehículo y plano</dd></div>
       <div><dt>Mejor</dt><dd>con el móvil en horizontal</dd></div>
     </dl>
   </div>
   <footer>
     Edificios: Dirección General del Catastro. Mapa: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a>. Relieve: MDT05 CC BY 4.0 <a href="https://www.scne.es" target="_blank" rel="noopener">scne.es</a>.
     Texturas: <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> (CC0).
-    Las fachadas de El Collado siguen las fotos de cada edificio, simplificadas; las del resto de calles son inventadas.
+    Las fachadas de El Collado siguen las fotos de cada edificio, simplificadas; las del resto de calles son inventadas. Personajes, encargos y música: inventados para este juego.
   </footer>
 </main>
 </body>

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { noche } from './ambiente.js';
 
 const cargador = new THREE.TextureLoader();
 const textura = async (nombre, color = true) => {
@@ -12,8 +13,15 @@ const textura = async (nombre, color = true) => {
 function materialHuecos(mapa) {
   const m = new THREE.MeshPhongMaterial({ map: mapa, vertexColors: true, specular: 0x2c3338, shininess: 40 });
   m.onBeforeCompile = s => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float sombra; varying float vSombra;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSombra = sombra;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vSombra;')
+    s.uniforms.noche = noche;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float sombra; varying float vSombra; attribute float vela; varying float vVela;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSombra = sombra; vVela = vela;');
+    // de noche se encienden los cristales (lo oscuro y azulado del dibujo): cada hueco tiene su vela, y unos se encienden y otros no
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vSombra; varying float vVela; uniform float noche;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        if (noche > 0.) {
+          float cristal = tapa.a * (1. - smoothstep(.05, .16, dot(tapa.rgb, vec3(.33)))) * smoothstep(-.012, .012, tapa.b - tapa.r);
+          totalEmissiveRadiance += vec3(1., .66, .3) * noche * cristal * vVela * .6;
+        }`)
       .replace('#include <map_fragment>', 'vec4 tapa = texture2D(map, vMapUv); diffuseColor.rgb = mix(vColor.rgb, tapa.rgb * vSombra, tapa.a);')
       .replace('#include <color_fragment>', '');
   };

@@ -232,7 +232,9 @@ export function construirSector(datos, clave, indice, relieve, mats) {
   const { mallas, balcones, faroles, arboles } = geometriaSector(datos, indice, relieve, clave);
   for (const [k, m] of Object.entries(mallas)) {
     if (!m.i.length) continue;
-    const malla = new THREE.Mesh(m.geometria(), mats[k]);
+    const geo = m.geometria();
+    if (k === 'hueco') geo.setAttribute('vela', new THREE.Float32BufferAttribute(Float32Array.from({ length: m.p.length / 3 }, (_, v) => { const a = Math.abs(Math.sin((v >> 2) * 12.9898 + i * 78.2 + j * 37.7) * 43758.5453) % 1; return a > .62 ? .35 + (a - .62) * 1.7 : 0; }), 1)); // qué huecos se encienden de noche
+    const malla = new THREE.Mesh(geo, mats[k]);
     malla.castShadow = k !== 'hueco'; malla.receiveShadow = true;
     grupo.add(malla);
   }
@@ -259,6 +261,7 @@ export function construirSector(datos, clave, indice, relieve, mats) {
   }
   const s = suelo(datos, i, j, indice.lado, relieve, mats.suelo);
   grupo.add(s);
+  grupo.userData.faroles = faroles.map(([x, y, z, a]) => [x + Math.sin(a) * .6, y - Math.cos(a) * .6, z + .2]);
   grupo.userData.liberar = () => {
     grupo.traverse(o => {
       if (o.isInstancedMesh) o.dispose();

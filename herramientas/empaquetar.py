@@ -8,7 +8,7 @@ leer = lambda n: json.loads((WEB / "datos" / n).read_text(encoding="utf8"))
 if DIST.exists():
     shutil.rmtree(DIST)
 shutil.copytree(WEB, DIST, ignore=shutil.ignore_patterns("datos"))
-nombres = ["indice.json", "relieve.json", *(f"s{c}.json" for c in leer("indice.json")["sectores"])]
+nombres = ["indice.json", "relieve.json", "plano.json", *(f"s{c}.json" for c in leer("indice.json")["sectores"])]
 (DIST / "ciudad.json").write_text(json.dumps({n: leer(n) for n in nombres}, ensure_ascii=False, separators=(",", ":")), encoding="utf8")
 p = DIST / "js/principal.js"
 s = p.read_text(encoding="utf8")
