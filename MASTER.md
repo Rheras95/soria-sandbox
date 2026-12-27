@@ -1,0 +1,197 @@
+# Documento maestro · Soria sandbox
+
+Referencia única del proyecto: qué se hace, cómo, en qué punto está y por qué se decidió. Si otro documento lo contradice, manda este. Actualizado: 27/12/2026.
+
+## 1. Estado
+
+| | |
+|---|---|
+| Fase abierta | Fase 0 · Cimientos (aprobada el 27/12/2026) |
+| Construido | Nada jugable: solo plan, zonas y recuento de datos |
+| Repositorio | https://github.com/Rheras95/soria-sandbox (privado) |
+
+## 2. Qué es
+
+Un paseo por Soria en primera persona, en el navegador, con la ciudad real. Nombre provisional. Inspirado en [Ciudad del Cierzo](https://davidmartcresp.github.io/zaragoza-sandbox/) (Zaragoza), sin copiar su código, modelos, textos ni identidad: no publica una licencia abierta.
+
+## 3. Normas de trabajo
+
+1. **Todo pasa por la aprobación del usuario**: abrir una fase, dar por bueno un monumento, cambiar el plan, subir a GitHub y publicar.
+2. **Un push por fase**, cuando sus renders estén terminados y aprobados. Entre medias se guarda en commits locales.
+3. Cada fase va en una rama `fase-N-nombre`.
+4. Este documento se actualiza con cada decisión y al cerrar cada fase.
+5. Los datos se generan con scripts repetibles, no a mano.
+6. Lo inventado (fachadas, comercios, árboles generados) se declara en los créditos.
+
+## 4. Fases
+Los límites están en `datos/zonas.json`. Son rectángulos de trabajo, no barrios oficiales. Las cifras salen de OpenStreetMap (27/12/2026) con `python herramientas/contar_zonas.py`.
+
+| Fase | Zona | Tamaño aprox. | Edificios | Árboles en el mapa | Versión |
+|---|---|---|---|---|---|
+| 0 | Cimientos: datos, motor y una calle de prueba | El Collado | – | – | v0.1 |
+| 1 | Centro histórico | 0,6 × 0,6 km | 289 | 32 | v0.2 |
+| 2 | La Dehesa y el ensanche | 0,9 × 0,8 km | 284 | 126 | v0.3 |
+| 3 | San Pedro, el Mirón y el puente | 0,9 × 0,8 km | 179 | 1 | v0.4 |
+| 4 | El Castillo y el Espino | 0,8 × 0,6 km | 57 | 2 | v0.5 |
+| 5 | Barrios del norte, oeste y sur | el resto | 935 | 179 | v0.6 |
+| 6 | Río Duero y San Saturio | 1,2 × 1,3 km | 15 | 0 | v0.7 |
+| 7 | Las Camaretas (Golmayo) | 2,3 × 2,0 km | 325 | sin contar | v0.8 |
+| 8 | Las Casas | 1,4 × 1,6 km | 253 | sin contar | v0.9 |
+| 9 | Pulido y publicación | toda la ciudad | – | – | v1.0 |
+
+Camaretas y Las Casas se contaron aparte en OpenStreetMap, porque quedan fuera del fichero descargado. Hay que ampliarlo antes de la fase 7.
+
+La fase 5 se dividirá al llegar a ella: tiene más de la mitad de los edificios.
+
+### Fase 0 · Cimientos
+- Programa que descarga y convierte los datos (OSM, Catastro, relieve) y se puede repetir.
+- Motor 3D: suelo con relieve, edificios, calles, andar y chocar con las paredes.
+- Carga por sectores, para que las fases siguientes solo añadan zonas.
+- Comprobación automática en GitHub.
+
+**Hecho cuando:** se puede recorrer El Collado a pie, con fluidez y con las cuestas y alturas reales.
+
+### Fase 1 · Centro histórico
+- Monumentos propios: Santo Domingo, San Juan de Rabanera, Palacio de los Condes de Gómara, Santa María la Mayor, Palacio de la Audiencia y Plaza Mayor.
+- Fachadas, soportales, tejados de teja, comercios, farolas y peatones.
+- Minimapa, nombre de la calle, plano con viaje rápido y hora del día.
+
+**Hecho cuando:** se puede ir andando de Santo Domingo a la Plaza Mayor y se reconocen los monumentos.
+
+### Fase 2 · La Dehesa y el ensanche
+- Alameda de Cervantes con su arbolado, Museo Numantino y estación de autobuses.
+- Tráfico y primer vehículo conducible.
+
+**Hecho cuando:** se puede cruzar la Dehesa a pie y conducir por las calles de alrededor.
+
+### Fase 3 · San Pedro, el Mirón y el puente
+- Concatedral de San Pedro, puente medieval, arcos de San Juan de Duero y ermita del Mirón.
+- El río a su paso por el puente. El resto de la ribera va en la fase 6.
+
+**Hecho cuando:** se puede bajar del centro al río, cruzar el puente y entrar en el claustro.
+
+### Fase 4 · El Castillo y el Espino
+- Ruinas y mirador del Castillo, parque y Nuestra Señora del Espino.
+- Mucho relieve y pocos edificios.
+
+**Hecho cuando:** se puede subir andando al mirador y ver la ciudad desde arriba.
+
+### Fase 5 · Barrios
+- Resto de la ciudad con edificios genéricos correctos en planta y altura.
+- Revisar si se amplía el límite sur, que ahora corta la ciudad en la latitud 41,752.
+
+**Hecho cuando:** se puede recorrer la ciudad sin huecos.
+
+### Fase 6 · Río Duero y San Saturio
+- Agua, orillas, paseos y vegetación de ribera. El mapa no trae árboles aquí: habrá que generarlos.
+- San Polo y ermita de San Saturio sobre la roca. Es el monumento con más trabajo de relieve.
+
+**Hecho cuando:** se puede ir por la orilla desde el puente hasta San Saturio, pasando por San Polo.
+
+### Fase 7 · Las Camaretas
+- Urbanización, centro cívico, polideportivo y centro comercial. Pertenece a Golmayo, así que usa otro fichero del Catastro.
+- Carretera de unión con Soria y su entorno.
+
+**Hecho cuando:** se puede ir en vehículo desde Soria y recorrer la urbanización.
+
+### Fase 8 · Las Casas
+- Núcleo de casas bajas al noroeste y su carretera de unión con Soria.
+
+**Hecho cuando:** se puede llegar desde Soria y recorrer el pueblo.
+
+### Fase 9 · Pulido y publicación
+- Sonido, móvil y mando táctil, rendimiento, créditos y ayuda.
+- Publicación en la web.
+
+**Hecho cuando:** funciona en ordenador y en móvil desde una dirección pública.
+
+### Cierre de cada fase
+1. Enseño el resultado en el navegador y los renders de Blender.
+2. El usuario aprueba o pide cambios.
+3. Con la aprobación: commit, push a GitHub y etiqueta de versión.
+4. Se anota el cierre en el diario de este documento.
+
+## 5. Fuentes
+
+| Fuente | Para qué | Estado | Condiciones |
+|---|---|---|---|
+| Catastro INSPIRE, municipio 42900 | Planta y número de alturas de los edificios | Fichero localizado, sin descargar | Citar a la Dirección General del Catastro |
+| OpenStreetMap | Calles, plazas, río, árboles, comercios | Descargado y contado | ODbL, © colaboradores de OpenStreetMap |
+| IGN, MDT de 5 m | Relieve | El servicio responde, sin descargar | CC BY 4.0 scne.es (confirmar en la fase 0) |
+| Google Street View | Consulta visual de fachadas | Uso por aprobar, ver abajo | Condiciones de Google |
+| Fotos propias | Texturas, colores y detalle de monumentos | Propuesta | Del usuario |
+
+Catastro es imprescindible: en OpenStreetMap solo 139 elementos indican plantas, para 1.768 edificios. Los originales van a `datos/crudo/`, que no se sube a git.
+
+### Cómo se referencia cada edificio
+La clave es la **referencia catastral**: une la planta, la altura, el año, el uso y las fotos de un mismo edificio. Con ella se genera una ficha por edificio.
+
+| Dato de la ficha | De dónde sale |
+|---|---|
+| Planta y número de alturas | Catastro |
+| Año y uso (vivienda, comercio…) | Catastro |
+| Foto de la fachada | Catastro, servicio público por referencia |
+| Altura real y forma del tejado | Vuelo LiDAR del IGN (por comprobar) |
+| Color del tejado | Ortofoto del IGN (por comprobar) |
+| Detalle de monumentos | Wikimedia Commons y fotos propias |
+
+**Comprobado el 27/12/2026**
+- La foto de fachada del Catastro llega para los 3 edificios del centro probados. Falta saber cuántos la tienen, y puede ser antigua o llevar coches y carteles delante.
+- Wikimedia Commons tiene 500 fotos o más situadas en el centro (500 es el tope de la consulta), 275 en la Dehesa y 78 en San Saturio. Junto al puente, sin dato: el servicio estaba saturado.
+
+**Tres niveles de detalle**
+1. **Monumentos:** modelado a mano en Blender con varias fotos.
+2. **Edificios reconocibles:** fachada propia (color, balcones, soportales) a partir de su foto.
+3. **El resto:** fachada generada según alturas, año, uso y color de su ficha.
+
+**Derechos de las fotos**
+- Con licencia libre (Commons): se pueden usar, también como textura, citando autor y licencia. Se guarda la procedencia de cada una.
+- Del Catastro: referencia para modelar. No se publican ni se usan como textura hasta confirmar sus condiciones.
+- Del resto de internet (prensa, blogs, redes): solo mirarlas. No se copian al proyecto.
+
+### Street View
+Condiciones consultadas el 27/12/2026 en las [directrices de Google](https://about.google/brand-resource-center/products-and-services/geo-guidelines/) y las [condiciones de Maps](https://www.google.com/help/terms_maps/).
+
+- **Prohibido:** descargar o capturar imágenes, calcar o digitalizar datos a partir de ellas y analizarlas con programas. Las texturas no se nombran, pero exigen copiar la imagen.
+- **Mirarlo:** las páginas leídas no lo restringen, aunque tampoco autorizan expresamente usarlo para modelar.
+- **Propuesta:** consulta visual del usuario para resolver dudas. Las fotos del Catastro cubren buena parte de lo que se buscaba en él.
+
+## 6. Herramientas
+
+| Herramienta | Papel |
+|---|---|
+| Python | Convertir Catastro, OSM y relieve en datos del juego |
+| Blender 5.3 | Modelar los monumentos y hacer los renders de cada fase. Exporta los modelos en `.glb` |
+| Three.js y Vite | El paseo en el navegador, en tiempo real |
+| git y GitHub | Historial y copia de cada fase aprobada |
+
+Blender no puede dibujar el paseo en directo dentro del navegador. Da los modelos y las imágenes; el paseo los carga con Three.js, con una calidad algo menor que la del render. Las medidas de la ciudad salen siempre de los datos: Blender recibe copias.
+
+## 7. Decisiones
+
+| Fecha | Decisión | Quién |
+|---|---|---|
+| 27/12/2026 | Hacer un paseo como el de Zaragoza, para Soria | Usuario |
+| 27/12/2026 | Montar primero el proyecto, dividir por fases, usar git y GitHub | Usuario |
+| 27/12/2026 | Todo pasa por aprobación | Usuario |
+| 27/12/2026 | Usar Catastro y Google Street View | Usuario |
+| 27/12/2026 | Usar Blender para los renders | Usuario |
+| 27/12/2026 | Push al terminar los renders de cada fase | Usuario |
+| 27/12/2026 | Un documento maestro con toda la información | Usuario |
+| 27/12/2026 | Añadir al final Duero y San Saturio, Camaretas y Las Casas | Usuario |
+| 27/12/2026 | Referenciar los edificios con datos públicos y fotos de internet | Usuario |
+| 27/12/2026 | Repositorio privado `soria-sandbox` | Claude, por revisar |
+
+## 8. Pendiente de aprobar
+
+- [x] El reparto en fases y su orden.
+- [x] La ficha por referencia catastral y los tres niveles de detalle.
+- [x] El uso de Street View solo como consulta visual.
+- [x] Abrir la fase 0.
+- [ ] Nombre definitivo (no bloquea).
+- [ ] Repositorio público o privado (no bloquea hasta la fase 9).
+
+## 9. Diario
+
+- **27/12/2026** · Analizada la web de Zaragoza. Descargado OpenStreetMap y contadas las zonas. Creado el repositorio privado con el primer plan. Escrito este documento.
+- **27/12/2026** · Añadidas tres zonas al final. San Polo y San Saturio pasan de la fase 4 a la 6. Probadas las fotos de fachada del Catastro y contadas las de Wikimedia Commons.

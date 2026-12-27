@@ -1,10 +1,13 @@
 {
-  "_nota": "Rectangulos [sur, oeste, norte, este] en grados WGS84. Limites de trabajo, no barrios oficiales. Si un punto cae en varios, cuenta la primera zona.",
+  "_nota": "Rectangulos [sur, oeste, norte, este] en grados WGS84. Limites de trabajo, no barrios oficiales. Si un punto cae en varios, cuenta la primera zona. Camaretas y Las Casas quedan fuera del volcado actual de OSM: el contador da 0.",
   "zonas": [
-    {"fase": 1, "id": "centro",   "nombre": "Centro histórico",        "caja": [41.7622, -2.4695, 41.7675, -2.4622]},
-    {"fase": 2, "id": "dehesa",   "nombre": "La Dehesa y el ensanche", "caja": [41.7600, -2.4800, 41.7675, -2.4695]},
-    {"fase": 3, "id": "duero",    "nombre": "San Pedro, el Mirón y el Duero", "caja": [41.7640, -2.4622, 41.7715, -2.4510]},
-    {"fase": 4, "id": "castillo", "nombre": "El Castillo, San Polo y San Saturio", "caja": [41.7525, -2.4650, 41.7640, -2.4500]},
-    {"fase": 5, "id": "resto",    "nombre": "Barrios del norte, oeste y sur", "caja": [41.7520, -2.4850, 41.7755, -2.4430]}
+    {"fase": 1, "id": "centro", "nombre": "Centro histórico", "caja": [41.7622, -2.4695, 41.7675, -2.4622]},
+    {"fase": 2, "id": "dehesa", "nombre": "La Dehesa y el ensanche", "caja": [41.76, -2.48, 41.7675, -2.4695]},
+    {"fase": 3, "id": "duero", "nombre": "San Pedro, el Mirón y el puente", "caja": [41.764, -2.4622, 41.7715, -2.451]},
+    {"fase": 4, "id": "castillo", "nombre": "El Castillo y el Espino", "caja": [41.7585, -2.465, 41.764, -2.455]},
+    {"fase": 6, "id": "rio", "nombre": "Río Duero y San Saturio", "caja": [41.7525, -2.465, 41.764, -2.45]},
+    {"fase": 7, "id": "camaretas", "nombre": "Las Camaretas (Golmayo)", "caja": [41.764, -2.516, 41.782, -2.488]},
+    {"fase": 8, "id": "las-casas", "nombre": "Las Casas", "caja": [41.777, -2.491, 41.791, -2.474]},
+    {"fase": 5, "id": "resto", "nombre": "Barrios del norte, oeste y sur", "caja": [41.752, -2.485, 41.7755, -2.443]}
   ]
 }
