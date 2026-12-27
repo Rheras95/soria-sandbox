@@ -1,0 +1,5 @@
+numpy
+shapely
+mapbox_earcut
+tifffile
+imagecodecs

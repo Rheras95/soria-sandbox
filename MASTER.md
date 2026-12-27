@@ -6,8 +6,8 @@ Referencia única del proyecto: qué se hace, cómo, en qué punto está y por q
 
 | | |
 |---|---|
-| Fase abierta | Fase 0 · Cimientos (aprobada el 27/12/2026) |
-| Construido | Nada jugable: solo plan, zonas y recuento de datos |
+| Fase abierta | Fase 0 · Cimientos: construida, **pendiente de que el usuario la dé por buena** |
+| Construido | Paseo por El Collado y alrededores: 518 edificios del Catastro, relieve, choques y carga por sectores. Tres renders en `renders/fase-0/` |
 | Repositorio | https://github.com/Rheras95/soria-sandbox (privado) |
 
 ## 2. Qué es
@@ -44,12 +44,16 @@ Camaretas y Las Casas se contaron aparte en OpenStreetMap, porque quedan fuera d
 La fase 5 se dividirá al llegar a ella: tiene más de la mitad de los edificios.
 
 ### Fase 0 · Cimientos
-- Programa que descarga y convierte los datos (OSM, Catastro, relieve) y se puede repetir.
-- Motor 3D: suelo con relieve, edificios, calles, andar y chocar con las paredes.
-- Carga por sectores, para que las fases siguientes solo añadan zonas.
-- Comprobación automática en GitHub.
+- [x] Programas que descargan y convierten los datos (OSM, Catastro, relieve) y se pueden repetir.
+- [x] Motor 3D: suelo con relieve, edificios, calles, andar y chocar con las paredes.
+- [x] Carga por sectores de 100 m, para que las fases siguientes solo añadan zonas.
+- [x] Comprobación automática escrita. Se ejecutará en GitHub con el primer push.
+- [x] Renders en Blender con la misma geometría del juego.
+- [ ] Aprobación del usuario.
 
 **Hecho cuando:** se puede recorrer El Collado a pie, con fluidez y con las cuestas y alturas reales.
+
+**Aproximado en esta fase:** el Catastro da plantas, no metros (se supone 3,8 m en la baja y 3,05 m en las demás). Los monumentos y soportales salen aún como edificios corrientes: son de la fase 1. Ventanas, locales, balcones, colores y tejados son inventados.
 
 ### Fase 1 · Centro histórico
 - Monumentos propios: Santo Domingo, San Juan de Rabanera, Palacio de los Condes de Gómara, Santa María la Mayor, Palacio de la Audiencia y Plaza Mayor.
@@ -115,9 +119,9 @@ La fase 5 se dividirá al llegar a ella: tiene más de la mitad de los edificios
 
 | Fuente | Para qué | Estado | Condiciones |
 |---|---|---|---|
-| Catastro INSPIRE, municipio 42900 | Planta y número de alturas de los edificios | Fichero localizado, sin descargar | Citar a la Dirección General del Catastro |
-| OpenStreetMap | Calles, plazas, río, árboles, comercios | Descargado y contado | ODbL, © colaboradores de OpenStreetMap |
-| IGN, MDT de 5 m | Relieve | El servicio responde, sin descargar | CC BY 4.0 scne.es (confirmar en la fase 0) |
+| Catastro INSPIRE, municipio 42900 | Planta y número de alturas de los edificios | En uso | Citar a la Dirección General del Catastro |
+| OpenStreetMap | Calles, plazas, río, árboles, comercios | En uso | ODbL, © colaboradores de OpenStreetMap |
+| IGN, MDT de 5 m | Relieve | En uso. Viene redondeado a metros y se suaviza | CC BY 4.0 scne.es, según los créditos de la web de Zaragoza (confirmar antes de publicar) |
 | Google Street View | Consulta visual de fachadas | Uso por aprobar, ver abajo | Condiciones de Google |
 | Fotos propias | Texturas, colores y detalle de monumentos | Propuesta | Del usuario |
 
@@ -162,10 +166,22 @@ Condiciones consultadas el 27/12/2026 en las [directrices de Google](https://abo
 |---|---|
 | Python | Convertir Catastro, OSM y relieve en datos del juego |
 | Blender 5.3 | Modelar los monumentos y hacer los renders de cada fase. Exporta los modelos en `.glb` |
-| Three.js y Vite | El paseo en el navegador, en tiempo real |
+| Three.js 0.188 | El paseo en el navegador, en tiempo real. Va copiado en `web/lib/`, sin instalación ni compilación |
 | git y GitHub | Historial y copia de cada fase aprobada |
 
 Blender no puede dibujar el paseo en directo dentro del navegador. Da los modelos y las imágenes; el paseo los carga con Three.js, con una calidad algo menor que la del render. Las medidas de la ciudad salen siempre de los datos: Blender recibe copias.
+
+### Cómo se usa
+| Paso | Orden |
+|---|---|
+| Preparar Python | `pip install -r herramientas/requisitos.txt` (en Windows, con el entorno en una ruta corta) |
+| Bajar los datos | `python herramientas/descargar.py` |
+| Convertirlos | `python herramientas/convertir.py collado` |
+| Ver el paseo | `python -m http.server 5173 --directory web` y abrir http://localhost:5173 |
+| Probar | `node --test pruebas/recorrido.mjs` |
+| Renders | `node herramientas/exportar.mjs` y después `blender -b -P herramientas/render.py -- renders/fase-0 96` (después se pasan a JPG) |
+
+Los recuadros que se convierten en cada fase están en `datos/tramos.json`.
 
 ## 7. Decisiones
 
@@ -180,6 +196,8 @@ Blender no puede dibujar el paseo en directo dentro del navegador. Da los modelo
 | 27/12/2026 | Un documento maestro con toda la información | Usuario |
 | 27/12/2026 | Añadir al final Duero y San Saturio, Camaretas y Las Casas | Usuario |
 | 27/12/2026 | Referenciar los edificios con datos públicos y fotos de internet | Usuario |
+| 27/12/2026 | Plan aprobado y fase 0 abierta | Usuario |
+| 27/12/2026 | Prescindir de Vite: `npm` está estropeado en el equipo y el proyecto no lo necesita | Claude, por revisar |
 | 27/12/2026 | Repositorio privado `soria-sandbox` | Claude, por revisar |
 
 ## 8. Pendiente de aprobar
@@ -188,10 +206,12 @@ Blender no puede dibujar el paseo en directo dentro del navegador. Da los modelo
 - [x] La ficha por referencia catastral y los tres niveles de detalle.
 - [x] El uso de Street View solo como consulta visual.
 - [x] Abrir la fase 0.
-- [ ] Nombre definitivo (no bloquea).
+- [ ] Cierre de la fase 0 y su push.
+- [ ] Nombre definitivo (en pantalla pone «Soria a pie») (no bloquea).
 - [ ] Repositorio público o privado (no bloquea hasta la fase 9).
 
 ## 9. Diario
 
 - **27/12/2026** · Analizada la web de Zaragoza. Descargado OpenStreetMap y contadas las zonas. Creado el repositorio privado con el primer plan. Escrito este documento.
 - **27/12/2026** · Añadidas tres zonas al final. San Polo y San Saturio pasan de la fase 4 a la 6. Probadas las fotos de fachada del Catastro y contadas las de Wikimedia Commons.
+- **27/12/2026** · Fase 0 construida. OSM y Catastro casan con unos 2 cm de desfase en 872 edificios. La prueba automática recorre 415 m de El Collado en los dos sentidos, con 6,4 m de desnivel, sin atascos ni atravesar muros. 60 imágenes por segundo en el equipo del usuario, medidas en una ventana de 1.211 × 908.

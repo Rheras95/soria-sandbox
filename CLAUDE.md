@@ -8,3 +8,4 @@
 - `datos/zonas.json` es la única fuente de los límites de las zonas.
 - Street View: no descargar, capturar, calcar ni analizar sus imágenes con programas.
 - No copiar nada de «Ciudad del Cierzo».
+- Tras cambiar datos o movimiento, pasar `node --test pruebas/recorrido.mjs`. Sin npm ni compilación.

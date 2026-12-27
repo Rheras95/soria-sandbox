@@ -1,0 +1,8 @@
+{
+  "_nota": "Recuadros [oeste, sur, este, norte] en metros UTM 30N (EPSG:25830) que se convierten en cada fase. El origen es el (0, 0) del juego.",
+  "origen": [544400, 4623700, 1060],
+  "sector": 100,
+  "tramos": [
+    {"fase": 0, "id": "collado", "nombre": "El Collado", "caja": [544000, 4623500, 544800, 4623900], "paseo": [544060, 4623560, 544740, 4623840]}
+  ]
+}

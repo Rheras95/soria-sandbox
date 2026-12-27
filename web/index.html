@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soria a pie</title>
+<meta name="description" content="Un paseo por Soria en primera persona, en el navegador.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="estilo.css">
+<script type="importmap">{"imports": {"three": "./lib/three.module.js"}}</script>
+<script type="module" src="js/principal.js"></script>
+</head>
+<body>
+<canvas id="vista" aria-label="Paseo en tres dimensiones"></canvas>
+<div id="mira" hidden></div>
+<main id="portada">
+  <div>
+    <h1>Soria <span>a pie</span></h1>
+    <p id="estado" role="status">Cargando El Collado…</p>
+    <button id="entrar" disabled>Empezar</button>
+    <dl>
+      <div><dt>W A S D o flechas</dt><dd>andar</dd></div>
+      <div><dt>Ratón</dt><dd>mirar</dd></div>
+      <div><dt>Mayús</dt><dd>correr</dd></div>
+      <div><dt>Espacio</dt><dd>saltar</dd></div>
+      <div><dt>R</dt><dd>volver al inicio</dd></div>
+      <div><dt>Esc</dt><dd>pausa</dd></div>
+    </dl>
+  </div>
+  <footer>
+    Edificios: Dirección General del Catastro. Mapa: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a>. Relieve: MDT05 CC BY 4.0 <a href="https://www.scne.es" target="_blank" rel="noopener">scne.es</a>.
+    Plantas, alturas y cuestas son reales; ventanas, balcones, tejados y colores son inventados.
+  </footer>
+</main>
+</body>
+</html>
