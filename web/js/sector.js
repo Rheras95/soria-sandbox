@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { materialSuelo } from './materiales.js';
 import { BALCON, FAROL, LUZ, Malla, Muro, prisma, tono } from './piezas.js';
-import { fuente, monumento } from './plaza.js';
+import { MUEBLES, monumento, tapia } from './plaza.js';
 
 // Edificios sin ficha: tonos sacados de las fotos del centro, repartidos al azar pero siempre igual.
 const MUROS = ['e6dcc0', 'ddd2b8', 'e2c99a', 'd8c4a0', 'c9b48c', 'e8e2d4', 'c99a72', 'd3c3a6'];
@@ -192,7 +192,7 @@ function suelo(datos, i, j, lado, relieve, texturas) {
   c.width = c.height = px;
   const g = c.getContext('2d'), esc = px / lado;
   g.fillStyle = '#000'; g.fillRect(0, 0, px, px);
-  for (const [capa, tono] of [['hierba', '#0f0'], ['adoquin', '#00f'], ['asfalto', '#f00']]) {
+  for (const [capa, tono] of [['hierba', '#0f0'], ['finca', '#ff0'], ['adoquin', '#00f'], ['asfalto', '#f00']]) {
     g.fillStyle = tono;
     for (const p of datos.suelo[capa] ?? []) {
       g.beginPath();
@@ -222,7 +222,8 @@ export function geometriaSector(datos, indice, relieve, clave) {
   const sueltos = { balcones: [], faroles: [], hechos: new Set() };
   for (const e of datos.edificios) edificio(e, mallas, sueltos, indice, relieve);
   for (const [x, y] of datos.arboles) if (enPlaza(x, y)) platano(mallas.liso, x, y, relieve.altura(x, y), Math.round(Math.abs(x * 31 + y * 17)) + 1);
-  for (const [tipo, x, y] of indice.muebles) if (tipo === 'fuente' && clave === `${Math.floor(x / indice.lado)}_${Math.floor(y / indice.lado)}`) fuente(mallas, x, y, relieve.altura(x, y));
+  for (const [x1, y1, x2, y2] of datos.tapias) tapia(mallas, x1, y1, x2, y2, relieve);
+  for (const [tipo, x, y] of indice.muebles) if (clave === `${Math.floor(x / indice.lado)}_${Math.floor(y / indice.lado)}`) MUEBLES[tipo](mallas, x, y, relieve.altura(x, y), indice);
   return { mallas, balcones: sueltos.balcones, faroles: sueltos.faroles, arboles: datos.arboles.filter(([x, y]) => !enPlaza(x, y)) };
 }
 

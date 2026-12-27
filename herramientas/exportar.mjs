@@ -10,8 +10,7 @@ const { Relieve } = await import('../web/js/relieve.js');
 const leer = r => JSON.parse(readFileSync(new URL('web/datos/' + r, raiz), 'utf8'));
 const cm = v => Math.round(v * 1000) / 1000;
 
-const indice = leer('indice.json'), bin = readFileSync(new URL('web/datos/relieve.bin', raiz));
-const relieve = new Relieve(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length), indice.relieve);
+const indice = leer('indice.json'), relieve = new Relieve(leer('relieve.json'), indice.relieve);
 const sal = { indice, mallas: {}, balcones: [], faroles: [], arboles: [], suelo: {} };
 for (const clave of indice.sectores) {
   const datos = leer(`s${clave}.json`), { mallas, balcones, faroles, arboles } = geometriaSector(datos, indice, relieve, clave);

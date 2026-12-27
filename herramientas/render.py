@@ -105,7 +105,7 @@ for k, m in D["mallas"].items():
     malla(k, zup(m["p"]), m["i"], material(k), np.array(m["c"], np.float32).reshape(-1, 3) / s[:, None], m["u"], np.ones_like(s))
 
 R = D["indice"]["relieve"]
-Z = np.fromfile(RAIZ / "web/datos/relieve.bin", "<i2").reshape(R["ny"], R["nx"]) / 100
+Z = np.array(json.loads((RAIZ / "web/datos/relieve.json").read_text(encoding="utf8"))).reshape(R["ny"], R["nx"]) / 100
 
 
 def altura(x, y):
@@ -126,7 +126,7 @@ for lista, pieza in (("balcones", "barandilla"), ("faroles", "farol")):
 # suelo: mapa de zonas a 25 cm por píxel
 X0, Y0, W, H, E = R["x0"], R["y0"], (R["nx"] - 1) * 5, (R["ny"] - 1) * 5, 4
 zona = np.zeros((H * E, W * E, 4), np.float32); zona[..., 3] = 1
-for canal, capa in ((1, "hierba"), (2, "adoquin"), (0, "asfalto")):
+for color, capa in (((0, 1, 0), "hierba"), ((1, 1, 0), "finca"), ((0, 0, 1), "adoquin"), ((1, 0, 0), "asfalto")):
     for pol in D["suelo"].get(capa, []):
         lados = [(p[k], np.roll(p, -1, 0)[k]) for a in pol for p in [(np.array(a).reshape(-1, 2) - (X0, Y0)) * E] for k in range(len(p))]
         ys = [q[1] for l in lados for q in l]
@@ -134,7 +134,7 @@ for canal, capa in ((1, "hierba"), (2, "adoquin"), (0, "asfalto")):
             y = f + .5
             xs = sorted(a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]) for a, b in lados if (a[1] > y) != (b[1] > y))
             for x1, x2 in zip(xs[::2], xs[1::2]):
-                zona[f, max(0, round(x1)):max(0, round(x2)), :3] = np.eye(3)[canal]
+                zona[f, max(0, round(x1)):max(0, round(x2)), :3] = color
 gx, gy = np.meshgrid(np.linspace(X0, X0 + W, W // 2 + 1), np.linspace(Y0, Y0 + H, H // 2 + 1))
 nx, ny = gx.shape[1], gx.shape[0]
 q = (np.arange(ny - 1)[:, None] * nx + np.arange(nx - 1)[None]).ravel()
@@ -182,6 +182,8 @@ col = mezcla(n, l, col, piso("losa", 3, (1, 1, 1)), .5, "MULTIPLY")
 col = mezcla(n, l, col, piso("adoquin", 1.5, (.17, .16, .15)), sep.outputs[2])
 col = mezcla(n, l, col, piso("asfalto", 2.5, (.085, .087, .092)), sep.outputs[0])
 col = mezcla(n, l, col, piso("asfalto", 1.7, (.1, .135, .05)), sep.outputs[1])
+fin = n.new("ShaderNodeMath"); fin.operation = "MINIMUM"; l.new(sep.outputs[0], fin.inputs[0]); l.new(sep.outputs[1], fin.inputs[1])
+col = mezcla(n, l, col, piso("asfalto", 2.1, (.27, .215, .15)), fin.outputs[0])
 l.new(col, p.inputs["Base Color"])
 gz = altura(gx, gy)
 malla("suelo", np.stack([gx, gy, gz], 2).reshape(-1, 3), tri, ms, uv=np.stack([(gx - X0) / W, (gy - Y0) / H], 2))
@@ -228,7 +230,7 @@ SALIDA.mkdir(parents=True, exist_ok=True)
 escena.render.image_settings.file_format, escena.render.image_settings.quality = "JPEG", 90
 # nombre, x, y, altura sobre el suelo, rumbo y cabeceo en grados, focal
 for nombre, x, y, h, rumbo, cab, focal in (("collado", -62, 31.5, 1.7, -8, 8, 22), ("plaza-san-blas", 30, 20, 1.7, -128, 14, 20), ("ayuntamiento", 158, -52, 1.7, -117, 9, 21),
-                                           ("santa-maria-la-mayor", 172, -58, 1.7, 96, 13, 20), ("dona-urraca", 205, -50, 1.7, -6, 7, 24), ("plaza-mayor", 129, -60, 3.2, 12, 5, 19), ("fuente-de-los-leones", 145, -55.5, 1.7, 99, 12, 26)):
+                                           ("santa-maria-la-mayor", 172, -58, 1.7, 96, 13, 20), ("dona-urraca", 205, -50, 1.7, -6, 7, 24), ("la-tarta", 28, 15, 1.7, 88, 6, 22), ("arco-del-cuerno", 150.5, -50, 1.7, 88, 8, 24), ("plaza-mayor", 129, -60, 3.2, 12, 5, 19), ("fuente-de-los-leones", 145, -55.5, 1.7, 99, 12, 26)):
     if SOLO and nombre not in SOLO:
         continue
     cam.location = (x, y, float(altura(x, y)) + h)

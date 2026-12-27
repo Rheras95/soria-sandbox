@@ -2,8 +2,9 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Soria: Vice City</title>
+<meta name="claude:search" content="Paseo en tres dimensiones y en primera persona por el centro de Soria: El Collado, la plaza de San Blas y la Plaza Mayor. Se anda, se corre o se va en moto, con teclado o con mandos táctiles. Mundo abierto, juego de exploración, ciudad de pocos polígonos, tarde nublada.">
 <meta name="description" content="Un paseo por Soria en primera persona, en el navegador.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="estilo.css">
@@ -14,18 +15,34 @@
 <canvas id="vista" aria-label="Paseo en tres dimensiones"></canvas>
 <div id="mira" hidden></div>
 <div id="calle" role="status" hidden></div>
+<div id="ayuda" hidden></div>
+<div id="mandos" hidden>
+  <div id="palanca"><i></i></div>
+  <button id="b-pausa" data-tecla="Escape" aria-label="Pausa">II</button>
+  <button id="b-correr" data-tecla="KeyC">Correr</button>
+  <button id="b-moto" data-tecla="KeyF">Moto</button>
+  <button id="b-salto" data-tecla="Space">Saltar</button>
+</div>
 <main id="portada">
   <div>
     <h1>Soria: <span>Vice City</span></h1>
     <p id="estado" role="status">Cargando El Collado…</p>
     <button id="entrar" disabled>Empezar</button>
-    <dl>
+    <dl class="con-teclas">
       <div><dt>W A S D o flechas</dt><dd>andar</dd></div>
       <div><dt>Ratón</dt><dd>mirar</dd></div>
       <div><dt>Mayús</dt><dd>correr</dd></div>
-      <div><dt>Espacio</dt><dd>saltar</dd></div>
+      <div><dt>C</dt><dd>correr siempre, sí o no</dd></div>
+      <div><dt>F</dt><dd>sacar la moto, subir y bajar</dd></div>
+      <div><dt>Espacio</dt><dd>saltar; en moto, frenar</dd></div>
       <div><dt>R</dt><dd>volver al inicio</dd></div>
       <div><dt>Esc</dt><dd>pausa</dd></div>
+    </dl>
+    <dl class="con-dedos">
+      <div><dt>Izquierda</dt><dd>palanca para andar o conducir</dd></div>
+      <div><dt>Derecha</dt><dd>arrastra para mirar</dd></div>
+      <div><dt>Botones</dt><dd>correr, moto y saltar</dd></div>
+      <div><dt>Mejor</dt><dd>con el móvil en horizontal</dd></div>
     </dl>
   </div>
   <footer>

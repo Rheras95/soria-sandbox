@@ -1,7 +1,7 @@
 """Convierte Catastro, OSM y relieve en los sectores que carga el juego (web/datos/). Uso: convertir.py [id de tramo]"""
 import collections, json, math, pathlib, re, sys, zlib
 import mapbox_earcut, numpy as np, tifffile
-from shapely import make_valid
+from shapely import make_valid, prepare
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box
 from shapely.geometry.polygon import orient
 from shapely.ops import linemerge, polygonize, unary_union
@@ -85,7 +85,17 @@ def leer_catastro(caja):
             if p.area > 0.5 and marco.contains(p.representative_point()):
                 cuerpos[ident.rsplit("_part", 1)[0], int(n[1])].append(p)
     # los cuerpos de un edificio con las mismas plantas se funden en uno
-    return fichas, {k: limpio(unary_union([p.buffer(0.03, join_style=2) for p in v]).buffer(-0.03, join_style=2)) for k, v in cuerpos.items()}
+    cuerpos = {k: limpio(unary_union([p.buffer(0.03, join_style=2) for p in v]).buffer(-0.03, join_style=2)) for k, v in cuerpos.items()}
+    # las rendijas de menos de metro y medio entre fincas son errores de dibujo: se las queda el vecino más bajo
+    todo = unary_union(list(cuerpos.values()))
+    cerca = todo.buffer(0.03)
+    prepare(cerca)
+    for g in partes(todo.buffer(0.75, join_style=2).buffer(-0.75, join_style=2).difference(todo)):
+        borde = g.boundary
+        if g.area > 0.02 and borde.intersection(cerca).length > 0.8 * borde.length:
+            k = min((k for k, c in cuerpos.items() if c.distance(g) < 0.05), key=lambda k: k[1])
+            cuerpos[k] = limpio(unary_union([cuerpos[k].buffer(0.02, join_style=2), g.buffer(0.02, join_style=2)]).buffer(-0.02, join_style=2))
+    return fichas, cuerpos
 
 
 # ---------- edificios ----------
@@ -181,6 +191,14 @@ def volumenes(cuerpos):
                         vol.append(dict(rc=rc, p=orient(q), de=1, n=len(f["h"]), vuelo=0, frente=frente))
                     continue
             vol.append(dict(rc=rc, p=p, de=0, n=n, vuelo=0))
+    for v in list(vol):  # la calle que cruza por debajo de un edificio
+        if "paso" in FICHAS.get(v["rc"][:7], {}):
+            hueco = LineString([(x + OX, y + OY) for x, y in FICHAS[v["rc"][:7]]["paso"]]).buffer(1.55, cap_style=2, join_style=2)
+            dentro = [q for q in partes(v["p"].intersection(hueco)) if q.area > 0.5]
+            if dentro:
+                vol.remove(v)
+                vol += [dict(v, p=orient(q), de=1, n=v["n"] - 1) for q in dentro]
+                vol += [dict(v, p=orient(q)) for q in partes(v["p"].difference(hueco)) if q.area > 0.3]
     return vol
 
 
@@ -271,18 +289,23 @@ def edificios(fichas, cuerpos, suelo, pisos):
                                        z=round(v["z"] - OZ, 2), v=[]))
         muros, choque, tapado = [], [], []
         vecinos = [j for j in arbol.query(p.buffer(0.4)) if j != i]
-        puntos = [c for j in vecinos for a in (geos[j].exterior, *geos[j].interiors) for c in a.coords]
         for x, y, ux, uy, largo in lados(p):
-            cortes = {0.0, largo}  # el muro se corta donde empieza o acaba un volumen pegado
-            for px, py in puntos:
-                s = (px - x) * ux + (py - y) * uy
-                if 0.25 < s < largo - 0.25 and abs((py - y) * ux - (px - x) * uy) < 0.3:
-                    cortes.add(round(s, 2))
+            # se corta exactamente donde empieza o acaba cada volumen pegado
+            guia = LineString([(x + uy * 0.1, y - ux * 0.1), (x + ux * largo + uy * 0.1, y + uy * largo - ux * 0.1)])
+            pega, cortes = {}, {0.0, largo}
+            for j in vecinos:
+                corte = guia.intersection(geos[j])
+                for g in getattr(corte, "geoms", [corte]):
+                    if g.length > 0.03:
+                        a, b = sorted((c[0] - guia.coords[0][0]) * ux + (c[1] - guia.coords[0][1]) * uy for c in (g.coords[0], g.coords[-1]))
+                        a, b = 0.0 if a < 0.06 else round(a, 2), largo if b > largo - 0.06 else round(b, 2)
+                        pega.setdefault(j, []).append((a, b))
+                        cortes |= {a, b}
             cortes, tramos = sorted(cortes), []
             for s0, s1 in zip(cortes, cortes[1:]):
                 m = (s0 + s1) / 2
                 q = Point(x + ux * m + uy * 0.3, y + uy * m - ux * 0.3)
-                pegados = [vol[j] for j in vecinos if geos[j].contains(q)]
+                pegados = [vol[j] for j, v2 in pega.items() if any(a <= m <= b for a, b in v2)]
                 if any(w["zt"] > v["zt"] + 0.2 and w["rc"] == rc for w in pegados):
                     tapado.append(LineString([(x + ux * s0, y + uy * s0), (x + ux * s1, y + uy * s1)]))
                 patio = any(patios.geometries[k].contains(q) for k in patios.query(q))
@@ -357,7 +380,7 @@ def edificios(fichas, cuerpos, suelo, pisos):
 # ---------- suelo ----------
 def suelo_osm(caja):
     marco = box(*caja).buffer(20)
-    capas, arboles, calles = collections.defaultdict(list), [], []
+    capas, arboles, calles, publico = collections.defaultdict(list), [], [], []
     for e in json.loads((CRUDO / "osm.json").read_text(encoding="utf8"))["elements"]:
         t = e.get("tags", {})
         if e["type"] == "node":
@@ -370,6 +393,10 @@ def suelo_osm(caja):
         if not lineas or "tunnel" in t:
             continue
         via = t.get("highway")
+        if via:
+            publico += [LineString(c).buffer(9 if via in ANCHO else 6.5) for c in lineas]
+        if t.get("place") == "square" or t.get("leisure") or t.get("amenity") == "parking" or t.get("landuse") == "grass":
+            publico += [limpio(Polygon(c)) for c in lineas if len(c) > 3]
         if t.get("name") and (via or t.get("place") == "square"):
             calles += [[t["name"], [round(v, 1) for x, y in c for v in (x - OX, y - OY)]] for c in lineas if marco.intersects(LineString(c))]
         if via in ANCHO and t.get("area") != "yes":
@@ -383,16 +410,16 @@ def suelo_osm(caja):
     peatonal = unary_union(capas.pop("peatonal", []))
     for k in ("asfalto", "adoquin"):
         capas[k] = [unary_union(capas[k]).difference(peatonal)]
-    return {k: limpio(unary_union(v).intersection(marco)) for k, v in capas.items()}, [a for a in arboles if marco.contains(Point(a))], calles
+    return {k: limpio(unary_union(v).intersection(marco)) for k, v in capas.items()}, [a for a in arboles if marco.contains(Point(a))], calles, unary_union(publico)
 
 
 def convertir(tramo):
     caja, suelo = tramo["caja"], Relieve()
-    sectores, pisos = {}, []
+    sectores, pisos, discos = {}, [], []
 
     def sector(x, y):
         c = f"{math.floor((x - OX) / LADO)}_{math.floor((y - OY) / LADO)}"
-        return sectores.setdefault(c, {"edificios": [], "suelo": {}, "arboles": []})
+        return sectores.setdefault(c, {"edificios": [], "suelo": {}, "arboles": [], "tapias": [], "choque": []})
 
     for i in range(math.floor((caja[0] - OX) / LADO), math.ceil((caja[2] - OX) / LADO)):
         for j in range(math.floor((caja[1] - OY) / LADO), math.ceil((caja[3] - OY) / LADO)):
@@ -400,8 +427,47 @@ def convertir(tramo):
     fichas, cuerpos = leer_catastro(caja)
     for (x, y), e in edificios(fichas, cuerpos, suelo, pisos):
         sector(x, y)["edificios"].append(e)
-    capas, arboles, calles = suelo_osm(caja)
+    capas, arboles, calles, publico = suelo_osm(caja)
     ocupado = unary_union(list(cuerpos.values()))
+    publico = unary_union([publico, *(Polygon([(x + OX, y + OY) for x, y in z]) for z in tramo.get("publico", []))])
+    # lo que ni es edificio ni está junto a una vía pública es finca privada: patio de tierra, cerrado con tapia
+    libre = box(*caja).difference(ocupado.buffer(0.05, join_style=2))
+    fincas = [q for q in partes(libre.difference(publico).buffer(-1.6, join_style=2).buffer(1.6, join_style=2).intersection(libre)) if q.area > 25]
+    # un rincón pequeño abierto a la calle no es una finca, es acera
+    fincas = [q for q in fincas if q.area > 130 or q.boundary.intersection(publico.buffer(0.3)).length < 0.3 * q.length]
+    patios = [Polygon(h) for m in partes(ocupado.buffer(0.05, join_style=2)) for h in m.interiors]
+    centro_calle = publico.buffer(-6)
+    prepare(centro_calle)
+    capas["finca"] = limpio(unary_union(fincas + [q for q in patios if not centro_calle.intersects(q)]))
+    for k in ("asfalto", "adoquin"):
+        capas["finca"] = limpio(capas["finca"].difference(capas[k]))
+    calle = libre.difference(capas["finca"].buffer(0.02))
+    for q in partes(capas["finca"]):
+        linde = q.boundary.intersection(calle.buffer(0.1)).difference(box(*caja).boundary.buffer(1))
+        linde = linemerge(linde) if hasattr(linde, "geoms") and all(g.geom_type == "LineString" for g in linde.geoms) else linde
+        for l in getattr(linde, "geoms", [linde]):
+            if l.geom_type != "LineString" or l.length < 0.6:
+                continue
+            for (x1, y1), (x2, y2) in zip((c := l.simplify(0.15).coords), c[1:]):
+                n = max(1, math.ceil(math.dist((x1, y1), (x2, y2)) / 6))
+                for k in range(n):  # a trozos, para que siga la cuesta
+                    a, b = ((x1 + (x2 - x1) * f / n, y1 + (y2 - y1) * f / n) for f in (k, k + 1))
+                    m = [round(v, 2) for v in (a[0] - OX, a[1] - OY, b[0] - OX, b[1] - OY)]
+                    s = sector((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+                    s["tapias"].append(m)
+                    s["choque"].append(m)
+    for tipo, mx, my in tramo.get("muebles", []):
+        s = sector(mx + OX, my + OY)
+        if tipo == "fuente":
+            c, d = math.cos(-0.21), math.sin(-0.21)
+            e = [(mx + c * a - d * b, my + d * a + c * b) for a, b in ((-5, -4), (5, -4), (5, 4), (-5, 4), (-5, -4))]
+        else:
+            r = {"tarta": 1.05, "gerardo": 0.7}[tipo]
+            e = [(mx + r * math.cos(k * math.pi / 4), my + r * math.sin(k * math.pi / 4)) for k in range(9)]
+        s["choque"] += [[round(v, 2) for v in (*a, *b)] for a, b in zip(e, e[1:])]
+        if tipo == "tarta":  # gradas circulares por las que se puede subir
+            base = suelo(mx + OX, my + OY) - OZ
+            discos += [[mx, my, r, round(base + h, 2)] for r, h in ((4.9, 0.32), (4.3, 0.5), (2.35, 0.68), (1.85, 0.84))]
     for clave, s in sectores.items():
         i, j = map(int, clave.split("_"))
         celda = box(OX + i * LADO - 1, OY + j * LADO - 1, OX + (i + 1) * LADO + 1, OY + (j + 1) * LADO + 1)
@@ -411,7 +477,10 @@ def convertir(tramo):
                 s["suelo"][tipo] = v
     for x, y in arboles:
         if caja[0] < x < caja[2] and caja[1] < y < caja[3] and not ocupado.contains(Point(x, y)):
-            sector(x, y)["arboles"].append([round(x - OX, 2), round(y - OY, 2)])
+            s, u, v = sector(x, y), round(x - OX, 2), round(y - OY, 2)
+            s["arboles"].append([u, v])
+            e = [(u - .2, v - .2), (u + .2, v - .2), (u + .2, v + .2), (u - .2, v + .2), (u - .2, v - .2)]
+            s["choque"] += [[round(k, 2) for k in (*a, *b)] for a, b in zip(e, e[1:])]
 
     SALIDA.mkdir(parents=True, exist_ok=True)
     for viejo in SALIDA.glob("*"):
@@ -422,11 +491,11 @@ def convertir(tramo):
     paso, x0, y0 = 5, caja[0] - 100, caja[1] - 100
     nx, ny = (caja[2] - caja[0] + 200) // paso + 1, (caja[3] - caja[1] + 200) // paso + 1
     z = np.array([[suelo(x0 + c * paso, y0 + f * paso) - OZ for c in range(nx)] for f in range(ny)])
-    (np.round(z * 100).astype("<i2")).tofile(SALIDA / "relieve.bin")
+    (SALIDA / "relieve.json").write_text(json.dumps(np.round(z * 100).astype(int).ravel().tolist(), separators=(",", ":")), encoding="utf8", newline="\n")
     p = tramo["paseo"]
     indice = {"tramo": tramo["nombre"], "lado": LADO, "bajo": BAJO, "planta": PLANTA, "sectores": sorted(sectores),
               "relieve": {"x0": x0 - OX, "y0": y0 - OY, "paso": paso, "nx": nx, "ny": ny},
-              "calles": calles, "muebles": tramo.get("muebles", []), "pisos": pisos,
+              "calles": calles, "muebles": tramo.get("muebles", []), "pisos": pisos, "discos": discos,
               "paseo": [p[0] - OX, p[1] - OY, p[2] - OX, p[3] - OY]}
     (SALIDA / "indice.json").write_text(json.dumps(indice, ensure_ascii=False, separators=(",", ":")), encoding="utf8", newline="\n")
     ne = len({e["rc"] for s in sectores.values() for e in s["edificios"]})

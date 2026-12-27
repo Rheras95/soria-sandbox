@@ -7,7 +7,7 @@ Referencia única del proyecto: qué se hace, cómo, en qué punto está y por q
 | | |
 |---|---|
 | Fase abierta | Fase 0 · Cimientos: construida, **pendiente de que el usuario la dé por buena** |
-| Construido | Paseo por El Collado y alrededores: 518 edificios del Catastro, relieve, choques y carga por sectores. Fachadas de la calle según foto. Plaza Mayor modelada aparte. Siete renders en `renders/fase-0/` |
+| Construido | Paseo por El Collado y alrededores: 518 edificios del Catastro, relieve, choques y carga por sectores. Fachadas de la calle según foto. Plaza Mayor modelada aparte. Nueve renders en `renders/fase-0/` |
 | Repositorio | https://github.com/Rheras95/soria-sandbox (privado) |
 
 ## 2. Qué es
@@ -70,7 +70,14 @@ La fase 5 se dividirá al llegar a ella: tiene más de la mitad de los edificios
 | Casa del Común | 4 vanos en arco por planta, balcón corrido, portón y Arco del Cuerno |
 | Fuente de los Leones | Vaso con pilares y cadenas, peñasco, dos leones y obelisco con piña |
 
-**Sin hacer o estimado en la plaza:** la torre románica de la iglesia (lado norte) y los escudos del ábside, por falta de fotos claras; las medidas de altura salen de proporciones en las fotos; el Arco del Cuerno se ve pero no se cruza; pretil y escultura de acero están situados a ojo.
+**Tercera revisión (27/12/2026):**
+- **Huecos entre edificios:** los muros se cortan exactamente donde empieza el vecino, y se cierran las rendijas de menos de 1,5 m del Catastro. `pruebas/huecos.mjs` lanza 20.160 rayos y falla si se ve un edificio por dentro.
+- **Plazas inventadas:** solo es calle lo que está junto a una vía, plaza o parque del mapa. El resto son fincas: suelo de tierra y tapia. Las excepciones se declaran en `publico` (`datos/tramos.json`).
+- **Arco del Cuerno:** es un paso real bajo la Casa del Común y ahora se cruza (`paso` en su ficha).
+- **La Tarta** (plaza de San Blas y el Rosel): monumento a los Doce Linajes, con sus doce losas y la farola. También la estatua de Gerardo Diego y el Casino en rojo.
+- **Moverse:** correr siempre (C) y moto (F), con cámara detrás. En móvil, palanca, arrastrar para mirar y botones.
+
+**Sin hacer o estimado en la plaza:** la torre románica de la iglesia (lado norte) y los escudos del ábside, por falta de fotos claras; las medidas de altura salen de proporciones en las fotos; pretil y escultura de acero están situados a ojo.
 
 **Aproximado en esta fase:**
 - El Catastro da plantas, no metros (se supone 3,8 m en la baja y 3,05 m en las demás).
@@ -206,7 +213,9 @@ Blender no puede dibujar el paseo en directo dentro del navegador. Da los modelo
 | Bajar los datos | `python herramientas/descargar.py` |
 | Convertirlos | `python herramientas/convertir.py collado` |
 | Ver el paseo | `python -m http.server 5173 --directory web` y abrir http://localhost:5173 |
-| Probar | `node --test pruebas/recorrido.mjs` |
+| Probar | `node --test pruebas/recorrido.mjs pruebas/huecos.mjs` |
+| Versión para publicar | `python herramientas/empaquetar.py` (deja `dist/`) |
+| Probar los mandos táctiles en el ordenador | http://localhost:5173/?tactil |
 | Renders | `node herramientas/exportar.mjs` y después `blender -b -P herramientas/render.py -- renders/fase-0 40` |
 
 Los recuadros que se convierten en cada fase están en `datos/tramos.json`.
@@ -228,6 +237,8 @@ Los recuadros que se convierten en cada fase están en `datos/tramos.json`.
 | 27/12/2026 | Título: «Soria: Vice City» | Usuario |
 | 27/12/2026 | Texturas cuidadas a partir de imágenes y luz más apagada | Usuario |
 | 27/12/2026 | Rehacer Ayuntamiento, Santa María la Mayor y torre de Doña Urraca con fotos | Usuario |
+| 27/12/2026 | Corregir huecos y plazas inventadas; añadir el arco, la Tarta, correr y moto | Usuario |
+| 27/12/2026 | Enlace para el móvil: https://claude.ai/artifact/CXqFdTFxZE9eXtv7nohJ2o (privado, solo su cuenta) | Usuario |
 | 27/12/2026 | Prescindir de Vite: `npm` está estropeado en el equipo y el proyecto no lo necesita | Claude, por revisar |
 | 27/12/2026 | Repositorio privado `soria-sandbox` | Claude, por revisar |
 
@@ -238,6 +249,7 @@ Los recuadros que se convierten en cada fase están en `datos/tramos.json`.
 - [x] El uso de Street View solo como consulta visual.
 - [x] Abrir la fase 0.
 - [ ] Cierre de la fase 0 y su push.
+- [ ] Trazado de las tapias: siguen la distancia a la calle, no la linde real.
 - [ ] «Vice City» es marca de Take-Two (Rockstar). Para uso privado no bloquea; decidir antes de publicar en la fase 9 
 - [ ] Repositorio público o privado (no bloquea hasta la fase 9).
 
@@ -248,3 +260,4 @@ Los recuadros que se convierten en cada fase están en `datos/tramos.json`.
 - **27/12/2026** · Fase 0 construida. OSM y Catastro casan con unos 2 cm de desfase en 872 edificios. La prueba automática recorre 415 m de El Collado en los dos sentidos, con 6,4 m de desnivel, sin atascos ni atravesar muros. 60 imágenes por segundo en el equipo del usuario, medidas en una ventana de 1.211 × 908.
 - **27/12/2026** · Primera revisión de la fase 0: rechazada por falta de parecido. Revisadas las fotos de 95 edificios, escritas 86 fichas, corregida la lectura de soportales y miradores, texturas y luz nuevas.
 - **27/12/2026** · Segunda revisión: Plaza Mayor documentada y modelada. Se puede subir al soportal del Ayuntamiento por la escalinata; prueba automática añadida.
+- **27/12/2026** · Tercera revisión: huecos, fincas, Arco del Cuerno, la Tarta, moto, mandos táctiles y primera versión para el móvil.

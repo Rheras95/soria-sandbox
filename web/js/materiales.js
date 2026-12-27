@@ -54,6 +54,7 @@ export function materialSuelo(mapa, [losa, adoquin, asfalto]) {
       float franja(float x, float cada, float ancho) { float an = fwidth(x) + .004, d = abs(mod(x, cada) - cada * .5); return 1. - smoothstep(ancho * .5 - an, ancho * .5 + an, d); }`)
       .replace('#include <map_fragment>', `
         vec3 zona = texture2D(map, vMapUv).rgb;
+        float finca = smoothstep(.45, .55, min(zona.r, zona.g)); zona.rg *= 1. - finca;
         // El Collado baja hacia el este-sureste: el despiece sigue esa dirección
         vec2 p = mat2(.966, .259, -.259, .966) * vSuelo, t = vec2(.9, .6), q = p / t;
         q.x += .5 * mod(floor(q.y), 2.);
@@ -72,6 +73,7 @@ export function materialSuelo(mapa, [losa, adoquin, asfalto]) {
         c = mix(c, vec3(.17, .16, .15) * texture2D(tAdoquin, p / 1.5).rgb / .42, smoothstep(.35, .65, zona.b));
         c = mix(c, vec3(.085, .087, .092) * texture2D(tAsfalto, p / 2.5).rgb / .42, smoothstep(.45, .55, zona.r));
         c = mix(c, vec3(.10, .135, .05) * (.8 + .4 * azar(floor(vSuelo * 9.))) * texture2D(tAsfalto, p / 1.7).rgb / .42, smoothstep(.45, .55, zona.g));
+        c = mix(c, vec3(.27, .215, .15) * (.85 + .3 * azar(floor(vSuelo * 6.))) * texture2D(tAsfalto, p / 2.1).rgb / .42, finca);
         diffuseColor.rgb = c;`);
   };
   return m;

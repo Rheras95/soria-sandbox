@@ -2,9 +2,11 @@ import * as THREE from 'three';
 import { Relieve } from './relieve.js';
 import { crearMateriales } from './materiales.js';
 import { construirSector } from './sector.js';
-import { Jugador } from './jugador.js';
+import { Jugador, Moto } from './jugador.js';
+import { modeloMoto } from './moto.js';
+import { ES_TACTIL, mandosTactiles } from './tactil.js';
 
-const CARGA = 260, DESCARGA = 340; // metros al centro del sector
+const CARGA = ES_TACTIL ? 165 : 260, DESCARGA = ES_TACTIL ? 235 : 340; // metros al centro del sector
 const INICIO = [-62, 31.5, -.14]; // El Collado, mirando hacia la plaza de San Blas
 const $ = id => document.getElementById(id);
 const pedir = async (r, tipo = 'json') => {
@@ -13,14 +15,14 @@ const pedir = async (r, tipo = 'json') => {
   return p[tipo]();
 };
 
-const render = new THREE.WebGLRenderer({ canvas: $('vista'), antialias: true });
-render.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+const render = new THREE.WebGLRenderer({ canvas: $('vista'), antialias: !ES_TACTIL, powerPreference: 'high-performance' });
+render.setPixelRatio(Math.min(devicePixelRatio, ES_TACTIL ? 1.4 : 1.75));
 render.shadowMap.enabled = true;
 render.shadowMap.type = THREE.PCFShadowMap;
 render.shadowMap.autoUpdate = false; // el sol no se mueve: se recalcula al avanzar
 const escena = new THREE.Scene(), camara = new THREE.PerspectiveCamera(68, 1, .1, 1200);
 const HORIZONTE = new THREE.Color(0xaeb6bb);
-escena.fog = new THREE.Fog(HORIZONTE, 90, 420);
+escena.fog = new THREE.Fog(HORIZONTE, ES_TACTIL ? 60 : 90, ES_TACTIL ? 230 : 420);
 
 const cielo = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 12), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
@@ -41,7 +43,7 @@ const cielo = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 12), new THREE.Sh
 escena.add(cielo, new THREE.HemisphereLight(0xe2ddd2, 0x94826c, 2.05));
 const sol = new THREE.DirectionalLight(0xffe9cc, 1.6), HACIA = new THREE.Vector3(-.42, .72, .55).normalize();
 sol.castShadow = true;
-sol.shadow.mapSize.set(2048, 2048);
+sol.shadow.mapSize.set(ES_TACTIL ? 1024 : 2048, ES_TACTIL ? 1024 : 2048);
 Object.assign(sol.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 1, far: 400 });
 sol.shadow.bias = -.0006; sol.shadow.normalBias = .06;
 escena.add(sol, sol.target);
@@ -67,7 +69,7 @@ async function cargar(clave) {
     if (!s.vivo) return;
     s.grupo = construirSector(datos, clave, indice, relieve, mats);
     escena.add(s.grupo);
-    jugador.anadirMuros(clave, datos.edificios.flatMap(e => e.v.flatMap(v => v.k)));
+    jugador.anadirMuros(clave, [...datos.edificios.flatMap(e => e.v.flatMap(v => v.k)), ...datos.choque]);
     render.shadowMap.needsUpdate = true;
   } catch (e) {
     console.error('Sector', clave, e);
@@ -103,6 +105,42 @@ const dentro = p => {
     if (p[i + 1] > jugador.y !== p[j + 1] > jugador.y && jugador.x < (p[j] - p[i]) * (jugador.y - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) si = !si;
   return si;
 };
+// ---------- moto ----------
+let moto = null, modelo = null, montado = false, mira = 0, alza = 0, quieto = 0;
+function usarMoto() {
+  if (montado) { // se baja por la izquierda
+    montado = false; const r = moto.rumbo;
+    jugador.colocar(moto.x - Math.sin(r) * .95, moto.y + Math.cos(r) * .95, r); jugador.chocar(); moto.v = 0; moto.inclina = 0;
+    return;
+  }
+  if (!moto) { moto = new Moto(jugador); modelo = modeloMoto(); escena.add(modelo.grupo); moto.lejos = true; }
+  // si no hay ninguna cerca, se saca la propia
+  if (moto.lejos || Math.hypot(moto.x - jugador.x, moto.y - jugador.y) > 4) moto.colocar(jugador.x, jugador.y, jugador.rumbo);
+  moto.lejos = false; montado = true; mira = alza = 0;
+}
+function seguirMoto(dt) { // cámara detrás; si hay un muro por medio, se acerca
+  quieto += dt; if (quieto > 1.2 && Math.abs(moto.v) > 1) { mira *= Math.exp(-dt * 2.5); alza *= Math.exp(-dt * 2.5); }
+  const r = moto.rumbo + mira, p = { x: moto.x, y: moto.y }, ideal = 4.4 + Math.abs(moto.v) * .06; let d = 0;
+  while (d < ideal) { p.x -= Math.cos(r) * .2; p.y -= Math.sin(r) * .2; const q = { ...p }; if (jugador.empujar(q, .25)) break; d += .2; }
+  distancia += (Math.max(d, 1.1) - distancia) * Math.min(1, dt * (d < distancia ? 14 : 3));
+  const h = Math.max(moto.z, relieve.piso(moto.x - Math.cos(r) * distancia, moto.y - Math.sin(r) * distancia)) + 1.95 - alza * 1.6;
+  camara.position.set(moto.x - Math.cos(r) * distancia, Math.max(h, moto.z + .5), -(moto.y - Math.sin(r) * distancia));
+  camara.rotation.set(-.1 + alza, r - Math.PI / 2, 0, 'YXZ');
+}
+let distancia = 4.4, textoAyuda = '', pararMandos;
+function ayudar() {
+  const cerca = moto && !montado && Math.hypot(moto.x - jugador.x, moto.y - jugador.y) < 4;
+  if (ES_TACTIL) {
+    const e = `${montado}|${cerca}|${jugador.siempreCorre}`; // los botones dicen lo que harán
+    if (e !== textoAyuda) { textoAyuda = e; $('b-moto').textContent = montado ? 'Bajar' : cerca ? 'Subir' : 'Moto'; $('b-correr').textContent = jugador.siempreCorre ? 'Andar' : 'Correr'; $('b-correr').hidden = montado; $('b-salto').textContent = montado ? 'Frenar' : 'Saltar'; }
+    $('ayuda').hidden = !montado; if (montado) $('ayuda').textContent = `${Math.round(Math.abs(moto.v) * 3.6)} km/h`;
+    return;
+  }
+  const t = montado ? `<b>F</b> bajar de la moto <b>Espacio</b> frenar <span>${Math.round(Math.abs(moto.v) * 3.6)} km/h</span>`
+    : `<b>F</b> ${cerca ? 'subir a la moto' : 'sacar la moto'} <b>C</b> ${jugador.siempreCorre ? 'ir andando' : 'ir corriendo'}`;
+  if (t !== textoAyuda) $('ayuda').innerHTML = textoAyuda = t;
+}
+
 // Nombre de la calle o plaza más cercana, como en las placas.
 function rotular() {
   let mejor = 16, nombre = '';
@@ -123,52 +161,65 @@ addEventListener('resize', ajustar);
 
 function poner(jugar) {
   jugando = jugar;
-  $('portada').hidden = jugar; if (!jugar) $('calle').hidden = true; $('mira').hidden = !jugar;
-  jugador.teclas.clear();
+  $('portada').hidden = jugar; $('ayuda').hidden = !jugar; if (!jugar) $('calle').hidden = true; $('mira').hidden = !jugar;
+  jugador.teclas.clear(); pararMandos?.(); $('mandos').hidden = !jugar || !ES_TACTIL;
   if (!jugar) { $('entrar').textContent = 'Seguir'; $('estado').textContent = 'En pausa'; $('entrar').focus(); }
 }
 const capturar = () => { try { $('vista').requestPointerLock()?.catch?.(() => {}); } catch { /* se mira arrastrando */ } };
-$('entrar').onclick = () => { poner(true); capturar(); };
-$('vista').addEventListener('click', () => jugando && !document.pointerLockElement && capturar());
+$('entrar').onclick = () => {
+  poner(true);
+  if (!ES_TACTIL) return capturar();
+  document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); // si no deja, se juega igual
+};
+$('vista').addEventListener('click', () => jugando && !ES_TACTIL && !document.pointerLockElement && capturar());
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && jugando) poner(false); });
-addEventListener('pointermove', e => {
-  if (jugando && (document.pointerLockElement || e.buttons)) jugador.mirar(e.movementX, e.movementY);
-});
+function mirar(dx, dy) {
+  if (montado) { mira -= dx * .0023; alza = Math.max(-.9, Math.min(.6, alza - dy * .0023)); quieto = 0; } else jugador.mirar(dx, dy);
+}
+addEventListener('pointermove', e => { if (jugando && e.pointerType === 'mouse' && (document.pointerLockElement || e.buttons)) mirar(e.movementX, e.movementY); });
 const USADAS = /^(Key[WASDR]|Arrow\w+|Space|Shift\w+)$/;
+function accion(codigo) {
+  if (codigo === 'Escape') poner(false);
+  if (codigo === 'KeyR') { if (montado) moto.colocar(...INICIO); else jugador.colocar(...INICIO); }
+  if (codigo === 'KeyF') usarMoto();
+  if (codigo === 'KeyC') jugador.siempreCorre = !jugador.siempreCorre;
+}
 addEventListener('keydown', e => {
   if (!jugando) return;
-  if (e.code === 'Escape') return poner(false);
-  if (e.code === 'KeyR') jugador.colocar(...INICIO);
+  if (!e.repeat) accion(e.code);
   if (USADAS.test(e.code) && !e.ctrlKey && !e.metaKey) { e.preventDefault(); jugador.teclas.add(e.code); }
 });
 addEventListener('keyup', e => jugador?.teclas.delete(e.code));
 addEventListener('blur', () => jugador?.teclas.clear());
 
 let antes = 0, repaso = 0;
+document.body.classList.toggle('tactil', ES_TACTIL);
 function cuadro(t) {
   const dt = Math.min(.05, (t - antes) / 1000); antes = t;
-  if (jugando) jugador.avanzar(dt);
+  if (jugando) { if (montado) { moto.avanzar(dt, jugador.teclas); Object.assign(jugador, { x: moto.x, y: moto.y, z: moto.z }); } else jugador.avanzar(dt); }
+  if (moto) { modelo.poner(moto, montado && jugando ? dt : 0); modelo.motorista.visible = montado; }
   if (t - repaso > 400) { repaso = t; repasarSectores(); }
   moverSombra();
-  jugador.aplicar(camara);
-  if (jugando) rotular();
+  if (montado) seguirMoto(dt); else jugador.aplicar(camara);
+  if (jugando) { rotular(); ayudar(); }
   cielo.position.copy(camara.position);
   render.render(escena, camara);
 }
 
 try {
   indice = await pedir('indice.json');
-  relieve = new Relieve(await pedir('relieve.bin', 'arrayBuffer'), indice.relieve);
-  relieve.pisos = indice.pisos;
+  relieve = new Relieve(await pedir('relieve.json'), indice.relieve);
+  relieve.pisos = indice.pisos; relieve.discos = indice.discos;
   jugador = new Jugador(relieve, indice.paseo);
   jugador.colocar(...INICIO);
   mats = await crearMateriales();
   ajustar(); lejania();
+  if (ES_TACTIL) pararMandos = mandosTactiles({ vista: $('vista'), palanca: jugador.palanca, mirar, activo: () => jugando, pulsar: k => { accion(k); if (k === 'Space') jugador.teclas.add(k); }, soltar: k => jugador.teclas.delete(k) });
   await repasarSectores();
   $('estado').textContent = `${indice.tramo} · fase 0`;
   $('entrar').disabled = false;
   render.setAnimationLoop(cuadro);
-  window.paseo = { jugador, render, sectores, poner, cuadro }; // para las pruebas
+  window.paseo = { jugador, render, sectores, poner, cuadro, usarMoto, get moto() { return moto; } }; // para las pruebas
 } catch (e) {
   console.error(e);
   $('estado').textContent = 'No se ha podido cargar la ciudad. Recarga la página para volver a intentarlo.';

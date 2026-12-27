@@ -2,20 +2,21 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
-import { Jugador } from '../web/js/jugador.js';
+import { Jugador, Moto } from '../web/js/jugador.js';
 import { Relieve } from '../web/js/relieve.js';
 
 const leer = r => JSON.parse(readFileSync(new URL('../' + r, import.meta.url), 'utf8'));
-const indice = leer('web/datos/indice.json'), bin = readFileSync(new URL('../web/datos/relieve.bin', import.meta.url));
-const relieve = new Relieve(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length), indice.relieve);
-relieve.pisos = indice.pisos;
+const indice = leer('web/datos/indice.json'), cotas = leer('web/datos/relieve.json');
+const relieve = new Relieve(cotas, indice.relieve);
+relieve.pisos = indice.pisos; relieve.discos = indice.discos;
 const sectores = indice.sectores.map(c => [c, leer(`web/datos/s${c}.json`)]);
-const muros = sectores.flatMap(([, s]) => s.edificios.flatMap(e => e.v.flatMap(v => v.k)));
+const deSector = s => [...s.edificios.flatMap(e => e.v.flatMap(v => v.k)), ...s.choque];
+const muros = sectores.flatMap(([, s]) => deSector(s));
 const { puntos } = leer('pruebas/ruta-collado.json');
 
 function nuevo(x, y) {
   const j = new Jugador(relieve, indice.paseo);
-  for (const [c, s] of sectores) j.anadirMuros(c, s.edificios.flatMap(e => e.v.flatMap(v => v.k)));
+  for (const [c, s] of sectores) j.anadirMuros(c, deSector(s));
   j.colocar(x, y, 0);
   return j;
 }
@@ -25,7 +26,7 @@ const cruza = (ax, ay, bx, by, [x1, y1, x2, y2]) =>
 
 test('el índice y los ficheros de sectores coinciden', () => {
   assert.equal(readdirSync(new URL('../web/datos', import.meta.url)).filter(f => /^s-?\d/.test(f)).length, indice.sectores.length);
-  assert.equal(bin.length, indice.relieve.nx * indice.relieve.ny * 2);
+  assert.equal(cotas.length, indice.relieve.nx * indice.relieve.ny);
 });
 
 test('los edificios tienen datos coherentes', () => {
@@ -68,6 +69,30 @@ test('se sube al soportal del Ayuntamiento por la escalinata y no por la barandi
   t.diagnostic(`sube ${sube.toFixed(2)} m`);
   assert.ok(sube > .7, `por la escalinata solo sube ${sube}`);
   assert.ok(andar(11.7) < .4, 'se cuela por la barandilla');
+});
+
+test('se cruza el Arco del Cuerno', () => {
+  const j = nuevo(149.3, -44); j.teclas.add('KeyW');
+  for (const [x, y] of [[149.7, -39], [150.6, -30], [151.6, -23.5]]) {
+    for (let k = 0; k < 400 && Math.hypot(x - j.x, y - j.y) > .6; k++) { j.rumbo = Math.atan2(y - j.y, x - j.x); j.avanzar(1 / 60); }
+    assert.ok(Math.hypot(x - j.x, y - j.y) < .7, `atascado en ${j.x.toFixed(1)}, ${j.y.toFixed(1)}`);
+  }
+});
+
+test('la moto recorre El Collado sin atravesar muros', t => {
+  const j = nuevo(...puntos[0]), m = new Moto(j).colocar(...puntos[0], 0);
+  let i = 1, tiempo = 0, punta = 0;
+  while (i < puntos.length && tiempo < 200) {
+    const [x, y] = puntos[i], g = Math.atan2(y - m.y, x - m.x) - m.rumbo, e = Math.atan2(Math.sin(g), Math.cos(g));
+    j.teclas.clear(); if (m.v < (Math.abs(e) > .3 ? 4 : 14)) j.teclas.add('KeyW'); if (Math.abs(e) > .06) j.teclas.add(e > 0 ? 'KeyA' : 'KeyD');
+    const [ax, ay] = [m.x, m.y];
+    m.avanzar(1 / 60, j.teclas); tiempo += 1 / 60; punta = Math.max(punta, m.v);
+    const roto = muros.find(q => Math.abs(q[0] - ax) < 60 && Math.abs(q[1] - ay) < 60 && cruza(ax, ay, m.x, m.y, q));
+    assert.ok(!roto, `atraviesa un muro en ${m.x.toFixed(1)}, ${m.y.toFixed(1)}`);
+    if (Math.hypot(x - m.x, y - m.y) < 3) i++;
+  }
+  assert.equal(i, puntos.length, 'no llega');
+  t.diagnostic(`${tiempo.toFixed(0)} s, punta de ${(punta * 3.6).toFixed(0)} km/h`);
 });
 
 test('no se atraviesan muros corriendo a lo loco', () => {

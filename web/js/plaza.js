@@ -268,18 +268,29 @@ function iglesia(e, f, mallas, sueltos, relieve) {
   };
 }
 
-function comun(e, f, mallas, sueltos) { // Casa del Común y Arco del Cuerno
+function comun(e, f, mallas, sueltos, relieve) { // Casa del Común y Arco del Cuerno
   const j = tono(f.j);
   // la fachada son dos muros seguidos del Catastro: se dibuja entera de una vez
-  const tramos = e.v.flatMap(v => v.m).filter(m => m[0] === 'c' && m[7] && m[3] - m[1] > 3).sort((a, b) => a[1] - b[1]);
+  const tramos = e.v.flatMap(v => v.m).filter(m => m[0] === 'c' && m[7] && m[3] - m[1] > .4 && Math.abs(m[4] - m[2]) < (m[3] - m[1]) * .6).sort((a, b) => a[1] - b[1]);
   const w = new Muro(mallas, tramos[0][1], tramos[0][2], tramos.at(-1)[3], tramos.at(-1)[4]);
   let hecha = false;
+  const zp = e.z, [pa, pb] = f.paso, den = (pb[0] - pa[0]) * w.n[0] + (pb[1] - pa[1]) * w.n[1], tt = ((w.x1 - pa[0]) * w.n[0] + (w.y1 - pa[1]) * w.n[1]) / den;
+  const sp = (pa[0] + (pb[0] - pa[0]) * tt - w.x1) * w.ux + (pa[1] + (pb[1] - pa[1]) * tt - w.y1) * w.uy; // por dónde cruza la calle
   return (v, q0, clase, z0, z1) => {
+    if (clase === 's') { q0.pano('revoco', 0, q0.L, z0, z1, tono('cbb084')); q0.pano('sillar', 0, q0.L, z0, zp + 1.1, tono('b79a6c'), .03); return true; }
     if (clase !== 'c' || q0.n[1] > -.8 || !encima(q0, [w.x1, w.y1, ...w.en(w.L)])) return false;
     if (hecha) return true;
     hecha = true;
     const z = e.z, L = w.L, nivel = k => z + f.hb + (k - 1) * f.hp;
-    w.pano('sillar', 0, L, z0, z1, j); for (const k of [1, 2, 3]) w.pano('revoco', .8, L - .8, nivel(k) + .1, nivel(k + 1) - .1, tono('dcc7a0'), .015);
+    const ap = 1.5, zg = relieve.altura(...w.en(sp, .5)), zi = zg + 2.1, zk = nivel(1); // Arco del Cuerno, abierto
+    w.pano('sillar', 0, sp - ap, z0, zk, j); w.pano('sillar', sp + ap, L, z0, zk, j); w.pano('sillar', 0, L, zk, z1, j);
+    for (const [o, s] of [[0, 1], [-.7, -1]]) for (let i = 0; i < 16; i++) {
+      const S = k => sp - ap * Math.cos(Math.PI * k / 16), H = k => zi + ap * Math.sin(Math.PI * k / 16), P = [[...w.en(S(i), o), H(i), S(i) / 3, H(i) / 3], [...w.en(S(i + 1), o), H(i + 1), S(i + 1) / 3, H(i + 1) / 3], [...w.en(S(i + 1), o), zk, S(i + 1) / 3, zk / 3], [...w.en(S(i), o), zk, S(i) / 3, zk / 3]];
+      mallas.sillar.cara(s > 0 ? P : [P[1], P[0], P[3], P[2]], w.n.map(k => k * s), j);
+      if (s > 0) { const l = Math.hypot(S(i + 1) - S(i), H(i + 1) - H(i)); mallas.sillar.cara([[...w.en(S(i), -.7), H(i), 0, 0], [...w.en(S(i + 1), -.7), H(i + 1), .1, 0], [...w.en(S(i + 1)), H(i + 1), .1, .25], [...w.en(S(i)), H(i), 0, .25]], [w.ux * (H(i + 1) - H(i)) / l, w.uy * (H(i + 1) - H(i)) / l, -(S(i + 1) - S(i)) / l], tono('b79a6c')); }
+    }
+    rosca(w, 'sillar', sp, zi, ap, ap + .45, .1, tono('c4a06c')); for (const g of [-ap - .45, ap]) w.barra('sillar', sp + g, sp + g + .45, z0, zi, .1, tono('c4a06c'));
+    for (const k of [1, 2, 3]) w.pano('revoco', .8, L - .8, nivel(k) + .1, nivel(k + 1) - .1, tono('dcc7a0'), .015);
     for (const k of [1, 2, 3, 4]) w.barra('sillar', 0, L, nivel(k) - .16, nivel(k) + .04, k === 4 ? .35 : .1, j);
     for (const q of [0, .185, .49, .8, 1]) for (const k of [1, 2, 3]) { const s = Math.min(Math.max(q * L, .3), L - .3); w.barra('sillar', s - .28, s + .28, nivel(k), nivel(k + 1), .06, j); }
     const arco = (i, m, a, zi, h) => { w.casilla(i, m - a, m + a, zi, zi + h, j, .05); return a; };
@@ -289,7 +300,7 @@ function comun(e, f, mallas, sueltos) { // Casa del Común y Arco del Cuerno
     }
     const n = 9; for (let i = 0; i < n; i++) sueltos.balcones.push([...w.en((i + .5) * L / n), nivel(1) + .06, w.giro, L / n / 1.6]);
     const paso = (i, m, a, h) => { w.casilla(i, m - a, m + a, z - .1, z + h, j, .05); rosca(w, 'sillar', m, z + h - a, a, a + .42, .1, tono('c4a06c')); for (const g of [-a - .42, a]) w.barra('sillar', m + g, m + g + .42, z - 1, z + h - a, .1, tono('c4a06c')); };
-    paso(38, L * .34, 1.5, 3.4); paso(39, L * .645, 1.5, 3.5); // portón del archivo y Arco del Cuerno
+    paso(38, L * .34, 1.5, 3.4); // portón del archivo
     for (const q of [.1, .895]) { arco(q < .5 ? 36 : 22, q * L, .6, z + (q < .5 ? .7 : 0), q < .5 ? 1.5 : 2.4); arco(36, q * L, .42, z + 3.3, .95); }
     for (const s of [.3, L - .3]) sueltos.faroles.push([...w.en(s), nivel(1) + 1.2, w.giro, 1]);
     return true;
@@ -337,7 +348,7 @@ function urraca(e, f, mallas, sueltos, relieve) {
 const TODOS = { ayuntamiento, audiencia, iglesia, comun, urraca };
 export const monumento = (e, f, ...resto) => TODOS[f.mon](e, f, ...resto);
 
-export function fuente(m, x, y, z) { // Fuente de los Leones: vaso rectangular, peñasco, dos leones y obelisco con piña
+function fuente(m, x, y, z) { // Fuente de los Leones: vaso rectangular, peñasco, dos leones y obelisco con piña
   const g = -.21, u = [Math.cos(g), Math.sin(g)], en = (s, t) => [x + u[0] * s - u[1] * t, y + u[1] * s + u[0] * t], P = m.sillar;
   const c = tono('c2ab84'), o = tono('a8926e'), oscuro = tono('8d7a5c');
   prisma(P, ...en(0, 0), g, 6.4, 5.2, z - 1.5, z + .16, tono('a89c88')); // plataforma
@@ -371,4 +382,54 @@ export function fuente(m, x, y, z) { // Fuente de los Leones: vaso rectangular, 
   prisma(P, ...en(0, 0), g, .62, .62, zl + 1.95, zl + 2.12, c); tronco(P, x, y, g, .6, .42, zl + 2.12, zl + 2.3, c);
   tronco(P, x, y, g, .4, .37, zl + 2.3, zl + 3.1, c); prisma(P, ...en(0, 0), g, .46, .46, zl + 3.1, zl + 3.2, c);
   tronco(P, x, y, g, .33, .14, zl + 3.2, zl + 6.1, c); prisma(P, ...en(0, 0), g, .19, .19, zl + 6.1, zl + 6.2, c); bola(P, [x, y, zl + 6.5], [.17, .17, .32], 0, c, 7, 5);
+}
+
+function cilindro(mat, x, y, r0, r1, z0, z1, c, lados = 40, tapa = null) {
+  const P = (k, r) => [x + r * Math.cos(k * 2 * Math.PI / lados), y + r * Math.sin(k * 2 * Math.PI / lados)];
+  for (let k = 0; k < lados; k++) {
+    const h = (k + .5) * 2 * Math.PI / lados, u = q => q * 2 * Math.PI * r0 / lados / 3;
+    mat.cara([[...P(k, r0), z0, u(k), z0 / 3], [...P(k + 1, r0), z0, u(k + 1), z0 / 3], [...P(k + 1, r1), z1, u(k + 1), z1 / 3], [...P(k, r1), z1, u(k), z1 / 3]], [Math.cos(h), Math.sin(h), 0], c);
+    const [a, b] = [P(k, r1), P(k + 1, r1)], m = tapa?.[0] ?? mat, t = tapa?.[2] ?? 3;
+    m.cara([[x, y, z1, x / t, y / t], [...a, z1, a[0] / t, a[1] / t], [...b, z1, b[0] / t, b[1] / t], [x, y, z1, x / t, y / t]], [0, 0, 1], tapa?.[1] ?? c);
+  }
+}
+
+// Monumento a los Doce Linajes, en la plaza de San Blas y el Rosel: «la Tarta».
+function tarta(m, x, y, z, indice) {
+  const rosa = tono('c9a898'), canto = tono('c8bda4'), bronce = tono('5d4b47'), claro = tono('7a6560'), hierro = tono('1f2123'), piedra = tono('c6ab86'), cristal = tono('dcd6c0');
+  indice.discos.filter(d => d[0] === x && d[1] === y).forEach(([, , r, h]) => { cilindro(m.sillar, x, y, r, r, z - .8, h, rosa, 48); cilindro(m.liso, x, y, r - .3, r - .3, h - .05, h + .004, canto, 48, [m.mamposteria, canto, 1.1]); });
+  const h = z + .5;
+  for (let i = 0; i < 12; i++) { // una losa por linaje, con remate curvo hacia fuera
+    const g = i * Math.PI / 6 + .13, en = (s, t) => [x + Math.cos(g) * s - Math.sin(g) * t, y + Math.sin(g) * s + Math.cos(g) * t];
+    prisma(m.sillar, ...en(3.22, 0), g, .68, .43, h, h + .24, rosa); prisma(m.sillar, ...en(3.95, 0), g, .1, .33, h, h + .24, rosa);
+    prisma(m.liso, ...en(3.22, 0), g, .58, .35, h + .24, h + .265, bronce);
+    const b = (s, t, a, c) => prisma(m.liso, ...en(s, t), g, a, c, h + .265, h + .295, claro); // un motivo distinto en cada una
+    if (i % 4 === 0) { b(3.22, 0, .42, .05); b(3.3, 0, .05, .26); } else if (i % 4 === 1) for (const t of [-.2, 0, .2]) b(3.22, t, .44, .05); else if (i % 4 === 2) for (const s of [2.95, 3.25, 3.5]) for (const t of [-.18, .1]) b(s, t, .09, .09); else { b(3.22, -.2, .4, .04); b(3.22, .2, .4, .04); b(2.86, 0, .04, .2); b(3.58, 0, .04, .2); b(3.22, 0, .1, .1); }
+  }
+  const p = z + .84; // pedestal, fuste de piedra y farola de cuatro brazos
+  cilindro(m.sillar, x, y, 1.05, 1.05, p, p + .5, piedra, 28); cilindro(m.sillar, x, y, .58, .58, p + .5, p + .95, piedra, 24);
+  cilindro(m.sillar, x, y, .42, .36, p + .95, p + 1.75, piedra, 20); cilindro(m.sillar, x, y, .42, .42, p + 1.75, p + 1.87, piedra, 20);
+  const f = p + 1.87; cilindro(m.liso, x, y, .16, .1, f, f + .7, hierro, 10); cilindro(m.liso, x, y, .09, .07, f + .7, f + 3.3, hierro, 10); cilindro(m.liso, x, y, .15, .15, f + .7, f + .8, hierro, 10); cilindro(m.liso, x, y, .15, .15, f + 2.4, f + 2.5, hierro, 10);
+  const farol = (a, b, c) => { tronco(m.liso, a, b, .4, .06, .17, c, c + .12, hierro); tronco(m.liso, a, b, .4, .15, .22, c + .12, c + .62, cristal); tronco(m.liso, a, b, .4, .26, .08, c + .62, c + .82, hierro); tronco(m.liso, a, b, .4, .05, .01, c + .82, c + 1, hierro); };
+  for (let i = 0; i < 4; i++) {
+    const g = i * Math.PI / 2 + .5, q = s => [x + Math.cos(g) * s, y + Math.sin(g) * s];
+    for (let k = 0; k < 6; k++) { const a = k / 6, b = (k + 1) / 6, H = t => f + 2.5 - Math.sin(t * Math.PI) * .22 + t * .35; const [ax, ay] = q((a + b) / 2 * 1.05); prisma(m.liso, ax, ay, g, .1, .025, Math.min(H(a), H(b)) - .03, Math.max(H(a), H(b)) + .03, hierro); }
+    bola(m.liso, [...q(.45), f + 2.62], [.16, .03, .16], g, hierro, 8, 5); farol(...q(1.05), f + 2.85);
+  }
+  farol(x, y, f + 3.3);
+}
+
+function gerardo(m, x, y, z) { // Gerardo Diego, sentado ante su velador bajo el soportal del Casino
+  const b = tono('47544e'), o = tono('8d6a3c'), B = (dx, dy, h, a) => bola(m.liso, [x + dx, y + dy, z + h], a, 0, b, 8, 5);
+  prisma(m.liso, x, y, 0, .22, .22, z + .43, z + .48, b); for (const [i, j] of [[-.2, -.2], [.2, -.2], [.2, .2], [-.2, .2]]) prisma(m.liso, x + i, y + j, 0, .02, .02, z, z + .45, b); prisma(m.liso, x, y - .22, 0, .2, .02, z + .48, z + .95, b);
+  B(0, 0, .8, [.23, .16, .34]); B(0, .03, 1.33, [.1, .12, .15]); for (const s of [-.11, .11]) { B(s, .24, .54, [.09, .27, .09]); B(s, .46, .28, [.07, .08, .28]); B(s * 2.2, .16, .86, [.07, .2, .07]); }
+  prisma(m.liso, x, y + .34, 0, .14, .09, z + .9, z + .93, b); cilindro(m.liso, x, y + .62, .32, .32, z + .74, z + .78, o, 16); cilindro(m.liso, x, y + .62, .03, .03, z, z + .74, b, 8);
+}
+
+export const MUEBLES = { fuente, tarta, gerardo };
+
+// Tapia de mampostería con albardilla: cierra patios y huertos.
+export function tapia(m, x1, y1, x2, y2, relieve) {
+  const L = Math.hypot(x2 - x1, y2 - y1), x = (x1 + x2) / 2, y = (y1 + y2) / 2, g = Math.atan2(y2 - y1, x2 - x1), z = Math.max(relieve.altura(x1, y1), relieve.altura(x2, y2)), c = tono('b8a486');
+  prisma(m.mamposteria, x, y, g, L / 2 + .12, .17, z - 2.5, z + 2.35, c); prisma(m.teja, x, y, g, L / 2 + .14, .27, z + 2.35, z + 2.47, tono('96604a'));
 }

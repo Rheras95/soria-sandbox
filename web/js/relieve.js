@@ -1,7 +1,7 @@
 // Altura del suelo en cualquier punto (x = este, y = norte, en metros desde el origen).
 export class Relieve {
   constructor(datos, { x0, y0, paso, nx, ny }) {
-    Object.assign(this, { z: new Int16Array(datos), x0, y0, paso, nx, ny });
+    Object.assign(this, { z: Int16Array.from(datos), x0, y0, paso, nx, ny });
   }
   // Suelo que se pisa: el terreno o, si lo hay, el andén y las escaleras que van encima.
   piso(x, y) {
@@ -10,6 +10,7 @@ export class Relieve {
       const px = x - o[0], py = y - o[1], a = px * u[0] + py * u[1], b = px * u[1] - py * u[0];
       if (a >= s[0] && a <= s[1] && b >= d[0] && b <= d[1]) h = Math.max(h, z[0] + (z[1] - z[0]) * (b - d[0]) / (d[1] - d[0]));
     }
+    for (const [cx, cy, r, z] of this.discos ?? []) if (Math.hypot(x - cx, y - cy) < r) h = Math.max(h, z);
     return h;
   }
   altura(x, y) {
