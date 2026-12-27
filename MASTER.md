@@ -7,7 +7,7 @@ Referencia única del proyecto: qué se hace, cómo, en qué punto está y por q
 | | |
 |---|---|
 | Fase abierta | Fase 0 · Cimientos: construida, **pendiente de que el usuario la dé por buena** |
-| Construido | **Videojuego** sobre El Collado y la Plaza Mayor: seis encargos, doce escudos, moto, coche, peatones, plano, radio y hora del día. Debajo, el paseo por El Collado y alrededores: 518 edificios del Catastro, relieve, choques y carga por sectores. Fachadas de la calle según foto. Plaza Mayor modelada aparte. Nueve renders en `renders/fase-0/` |
+| Construido | **Videojuego** sobre El Collado y la Plaza Mayor: seis encargos, doce escudos, moto, coche, peatones, plano, radio y hora del día. Debajo, el paseo por El Collado y alrededores: 518 edificios del Catastro, relieve, choques y carga por sectores. Fachadas de la calle según foto. Plaza Mayor, mercado e iglesias modelados aparte. Nueve renders en `renders/fase-0/`, **anteriores a la cuarta revisión: hay que repetirlos antes del push** |
 | Repositorio | https://github.com/Rheras95/soria-sandbox (privado) |
 
 ## 2. Qué es
@@ -77,6 +77,15 @@ La fase 5 se dividirá al llegar a ella: tiene más de la mitad de los edificios
 - **La Tarta** (plaza de San Blas y el Rosel): monumento a los Doce Linajes, con sus doce losas y la farola. También la estatua de Gerardo Diego y el Casino en rojo.
 - **Moverse:** correr siempre (C) y moto (F), con cámara detrás. En móvil, palanca, arrastrar para mirar y botones.
 
+**Cuarta revisión (27/12/2026): mercado moderno y edificios que no correspondían.**
+- **Causa:** solo 96 de los 518 edificios tenían ficha; los otros 422 se vestían al azar. El Catastro sí traía ya el mercado de 2017, pero se dibujaba con una fachada antigua sorteada.
+- **Fichas:** 349, todas con su foto oficial delante. Cubren la zona de juego salvo 4 edificios sin foto: 4438001, 4438011, 4340130 y 4739427.
+- **Mercado Municipal (2017):** lamas verticales, caja oscura en voladizo, porche rojo con mural, letras «mm!», cuerpo de instalaciones y pasarela al anexo. El dibujo del mural es propio, no copia el real. Alturas sacadas de proporciones en fotos.
+- **Iglesias:** el Catastro las cuenta como de una planta y salían como casas bajas. Rehechas San Juan de Rabanera, San José y San Francisco. La Diputación lleva frontón y balcón central; faltan sus estatuas.
+- **Cotejo con OpenStreetMap:** ninguna diferencia de plantas en la zona de juego.
+- **Límite:** cada planta lleva un solo tipo de hueco. Si una fachada mezcla miradores y ventanas en el mismo piso, se dibuja el que domina. Muchas fotos son de hacia 2014-2016.
+- **Por comprobar en la calle:** el Catastro da por ruinoso el 4340517 y por deteriorados otros 14; pueden haber cambiado.
+
 **Videojuego (27/12/2026), pedido por el usuario.** Se adelantan a la fase 0 el minimapa, el plano y los peatones (eran de la fase 1), el primer coche (fase 2) y el sonido (fase 9). No se ha abierto ninguna zona nueva.
 
 | Encargo | Quién | Qué hay que hacer | Premio |
@@ -99,7 +108,7 @@ La fase 5 se dividirá al llegar a ella: tiene más de la mitad de los edificios
 - El Catastro da plantas, no metros (se supone 3,8 m en la baja y 3,05 m en las demás).
 - En las fichas, el número exacto de huecos por planta sale del ancho del muro, no de contarlos en la foto. Las tiendas son genéricas, sin rótulos.
 - Las fotos del Catastro son de años distintos: algún edificio puede haber cambiado de color o de local.
-- Fuera de El Collado y sus plazas, las fachadas siguen siendo inventadas, con los tonos del centro.
+- Fuera de la zona de juego, las fachadas que se ven a lo lejos siguen siendo supuestas, con los tonos del centro.
 
 ### Fase 1 · Centro histórico
 - Monumentos propios: Santo Domingo, San Juan de Rabanera, Palacio de los Condes de Gómara, Santa María la Mayor, Palacio de la Audiencia y Plaza Mayor.
@@ -174,6 +183,9 @@ La fase 5 se dividirá al llegar a ella: tiene más de la mitad de los edificios
 | Fotos propias | Texturas, colores y detalle de monumentos | Propuesta | Del usuario |
 
 Catastro es imprescindible: en OpenStreetMap solo 139 elementos indican plantas, para 1.768 edificios. Los originales van a `datos/crudo/`, que no se sube a git.
+
+### Mercado Municipal
+[Ficha de Mercasa](https://mercasa.es/wp-content/uploads/2022/05/16_Mercado_Municipal_de_Soria.pdf), [Ayuntamiento de Soria](https://www.soria.es/es/actualidad/soria-ya-tiene-un-espacio-comercial-y-de-ocio-con-un-mercado-del-siglo-xxi-y-se-fija) y [fotos de SM Estructuras](https://smestructuras.com/proyecto/mercado-municipal-de-soria). El de 1914 se derribó en 2013 y el nuevo abrió en marzo de 2017.
 
 ### Cómo se referencia cada edificio
 La clave es la **referencia catastral**: une la planta, la altura, el año, el uso y las fotos de un mismo edificio. Con ella se genera una ficha por edificio.
@@ -257,6 +269,7 @@ Los recuadros que se convierten en cada fase están en `datos/tramos.json`.
 | 27/12/2026 | Corregir huecos y plazas inventadas; añadir el arco, la Tarta, correr y moto | Usuario |
 | 27/12/2026 | Enlace para el móvil: https://claude.ai/artifact/CXqFdTFxZE9eXtv7nohJ2o (privado, solo su cuenta) | Usuario |
 | 27/12/2026 | Convertirlo en videojuego, como el de Zaragoza | Usuario |
+| 27/12/2026 | Poner el mercado moderno y repasar los edificios que no corresponden | Usuario |
 | 27/12/2026 | Historia, personajes, precios y tiempos de los encargos | Claude, por revisar |
 | 27/12/2026 | Prescindir de Vite: `npm` está estropeado en el equipo y el proyecto no lo necesita | Claude, por revisar |
 | 27/12/2026 | Repositorio privado `soria-sandbox` | Claude, por revisar |
@@ -282,3 +295,4 @@ Los recuadros que se convierten en cada fase están en `datos/tramos.json`.
 - **27/12/2026** · Segunda revisión: Plaza Mayor documentada y modelada. Se puede subir al soportal del Ayuntamiento por la escalinata; prueba automática añadida.
 - **27/12/2026** · Tercera revisión: huecos, fincas, Arco del Cuerno, la Tarta, moto, mandos táctiles y primera versión para el móvil.
 - **27/12/2026** · El paseo pasa a ser videojuego. Un jugador automático cumple los seis encargos en `pruebas/juego.mjs` con los muros de verdad.
+- **27/12/2026** · Cuarta revisión: mercado de 2017, tres iglesias, Diputación y 253 fichas nuevas. Al cotejarlas con las fotos se corrigieron plantas, bajos y colores, y se retiraron dos fichas de edificios sin foto. Pasan las 14 pruebas.

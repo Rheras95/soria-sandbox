@@ -71,6 +71,12 @@ export function prisma(m, x, y, giro, a, b, z0, z1, c, ux = Math.cos(giro), uy =
   m.cara([[...e[3], z0, 0, 0], [...e[2], z0, .1, 0], [...e[1], z0, .1, .1], [...e[0], z0, 0, .1]], [0, 0, -1], c);
 }
 
+// Lamas verticales de hormigón delante de un muro.
+export function lamas(w, s0, s1, z0, z1, paso = .8, c = tono('8b8d8f'), sale = .19) {
+  const n = Math.max(1, Math.round((s1 - s0) / paso));
+  for (let k = 0; k < n; k++) prisma(w.mallas.liso, ...w.en(s0 + (k + .5) * (s1 - s0) / n, sale), w.giro, .05, sale, z0, z1, c);
+}
+
 // Muro recto con sistema propio: s a lo largo, z hacia arriba, o hacia la calle.
 export class Muro {
   constructor(mallas, x1, y1, x2, y2) {

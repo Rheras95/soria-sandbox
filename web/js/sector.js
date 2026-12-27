@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { materialSuelo } from './materiales.js';
-import { BALCON, FAROL, LUZ, Malla, Muro, prisma, tono } from './piezas.js';
+import { BALCON, FAROL, LUZ, Malla, Muro, lamas, prisma, tono } from './piezas.js';
 import { MUEBLES, monumento, tapia } from './plaza.js';
 
 // Edificios sin ficha: tonos sacados de las fotos del centro, repartidos al azar pero siempre igual.
@@ -36,6 +36,7 @@ function edificio(e, mallas, sueltos, { bajo, planta }, relieve) {
     const m = (s0 + s1) / 2, zf = forjado(k), carp = f.carp;
     if (tipo === '-') return;
     if (tipo === 'G') return acristalar(w, s0 + .08, s1 - .08, zf, zf + planta, mir, .06);
+    if (tipo === 'L') { w.casilla(19, s0, s1, zf, zf + planta, tono('d5d8da'), .03, .55, .93); return lamas(w, s0, s1, zf, zf + planta, .55); }
     if (tipo === 'K') return w.casilla(19, s0, s1, zf, zf + planta, tono('d5d8da'), .05);
     if (tipo === 'V') { w.casilla(elige(VENTANAS[carp]), m - .65, m + .65, zf + .85, zf + 2.45, jamba); if (f.propia) w.barra('sillar', m - .7, m + .7, zf + .76, zf + .87, .1, jamba); return; }
     const arco = tipo === 'A' || tipo === 'D', a = arco ? .8 : .65;
@@ -70,12 +71,14 @@ function edificio(e, mallas, sueltos, { bajo, planta }, relieve) {
       const techoBajo = Math.min(forjado(1), z1);
       if (z0 < z + 1) { // planta baja
         w.pano(f.bm, 0, L, z0, techoBajo, tipo === 'p' ? medianera : base);
-        if (tipo === 'c' && techoBajo - z > 3) for (let i = 0; i < vanos; i++) {
-          const m = (i + .5) * d, a = Math.min(d * .46, 1.35);
-          if (f.g === 'R') w.casilla(i % 3 === 1 ? 22 : 23, m - a, m + a, z, z + 3.35, jamba);
-          else if (f.g === 'S') { if (i === e.s % vanos) w.casilla(28, m - .8, m + .8, z, z + 2.9, jamba); else w.casilla(20, m - .45, m + .45, z + 1.3, z + 2.3, jamba); }
-          else if (vanos > 1 && i === e.s % vanos) w.casilla(elige([28, 28, 29]), m - .8, m + .8, z, z + 3, jamba);
-          else w.casilla(elige(TIENDAS), m - a, m + a, z, z + 3.25, base);
+        if (tipo === 'c' && techoBajo - z > 3 && f.g !== '-') for (let i = 0; i < vanos; i++) {
+          const m = (i + .5) * d, a = Math.min(d * .46, 1.35), g = Math.min(z + .9, Math.max(z - 3.2, relieve.altura(...w.en(m, .4)))); // puertas y locales pisan la acera, también en cuesta
+          if (f.g === 'L') { w.casilla(19, i * d, (i + 1) * d, z, techoBajo, tono('d5d8da'), .03, .55, .93); lamas(w, i * d, (i + 1) * d, z, techoBajo, .55); }
+          else if (f.g === 'R') w.casilla(i % 3 === 1 ? 22 : 23, m - a, m + a, g, Math.min(z + 3.5, g + 3.4), jamba);
+          else if (f.g === 'A' || f.g === 'V') { if (vanos > 1 && i === vanos >> 1) w.casilla(f.g === 'A' ? 22 : 28, m - .9, m + .9, g, Math.min(z + 3.4, g + 3.1), jamba); else { w.casilla(f.g === 'A' ? 15 : elige(VENTANAS[f.carp]), m - .65, m + .65, z + 1.1, z + 2.9, jamba); w.barra('sillar', m - .75, m + .75, z + 1, z + 1.1, .1, jamba); } }
+          else if (f.g === 'S') { if (i === e.s % vanos) w.casilla(28, m - .8, m + .8, g, Math.min(z + 3.3, g + 2.9), jamba); else w.casilla(20, m - .45, m + .45, z + 1.3, z + 2.3, jamba); }
+          else if (vanos > 1 && i === e.s % vanos) w.casilla(elige([28, 28, 29]), m - .8, m + .8, g, Math.min(z + 3.3, g + 3), jamba);
+          else w.casilla(elige(TIENDAS), m - a, m + a, g, Math.min(z + 3.3, g + 3.25), base);
         }
       }
       const desde = Math.max(z0, forjado(1));

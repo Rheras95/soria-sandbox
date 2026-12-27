@@ -160,6 +160,9 @@ def volumenes(cuerpos):
         planta0 = f.get("vu", 1)
         resto = []
         for n, p in ps:
+            if any(p.contains(Point(x + OX, y + OY)) for x, y in f.get("vuela", [])):  # cuerpo colgado sobre la calle
+                vol.append(dict(rc=rc, p=p, de=1, n=1, vuelo=1))
+                continue
             if n < maxn and fondo(p) < 1.75 and p.distance(calle) < 0.4:
                 vol.append(dict(rc=rc, p=p, de=planta0, n=n, vuelo=1))
                 continue
@@ -207,9 +210,9 @@ def tejado(v, tapado):
     p, z = v["p"], v["zt"]
     if "techo" in v:
         for q in partes(v["techo"]):
-            yield from tejado({**{k: v[k] for k in ("zt", "vuelo", "de", "n")}, "p": q}, None)
+            yield from tejado({**{k: v[k] for k in ("zt", "vuelo", "de", "n", "plana", "faldon")}, "p": q}, None)
         return
-    if v["vuelo"] or p.area < 12 or v["de"] + v["n"] < 2:
+    if v["vuelo"] or p.area < 12 or v["plana"] or v["de"] + v["n"] < 2 and not v["faldon"]:
         yield p, lambda a: z
         return
     if tapado is not None and p.area / max(tapado.length, 1) < 7:
@@ -267,7 +270,8 @@ def edificios(fichas, cuerpos, suelo, pisos):
     for v in vol:
         v["zmin"], v["z"] = refs[v["rc"]]
         f = FICHAS.get(v["rc"][:7], {})
-        v["nave"] = "nave" in f and v["n"] == 1 and v["p"].area > 300
+        v["nave"] = "nave" in f and v["n"] == 1 and v["p"].area > 250
+        v["plana"], v["faldon"] = "plana" in f, v["nave"] and "faldon" in f
         v["zt"] = v["z"] + (f["nave"] if v["nave"] else alto(v["de"] + v["n"], f))
         v["zb"] = v["z"] + alto(v["de"], f) if v["de"] else v["zmin"] - 1.5
     # en un monumento, el soportal y el cuerpo de detrás comparten tejado
@@ -339,7 +343,7 @@ def edificios(fichas, cuerpos, suelo, pisos):
         for q, cota in tejado(v, tapado):
             pts, idx = triangulos(q)
             tejas.append([[round(float(c), 2) for a in pts for c in (a[0] - OX, a[1] - OY, cota(a) - OZ)], idx.tolist()])
-        d = {"n": v["de"] + v["n"], "t": round(v["zt"] - OZ, 2), "m": muros, "r": tejas, "k": choque, "p": int(not v["vuelo"] and p.area >= 12 and v["de"] + v["n"] > 1)}
+        d = {"n": v["de"] + v["n"], "t": round(v["zt"] - OZ, 2), "m": muros, "r": tejas, "k": choque, "p": int(not v["vuelo"] and not v["plana"] and p.area >= 12 and (v["de"] + v["n"] > 1 or v["faldon"]))}
         if v["vuelo"]:
             d["g"] = 1
         if v["nave"]:
